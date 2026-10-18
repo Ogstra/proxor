@@ -35,8 +35,10 @@ pushd go/cmd/updater
 popd
 
 #### Go: proxor_core ####
+# The commit lets the updater notice a rebuild of the same version; empty without a git checkout.
+build_commit="${GITHUB_SHA:-$(git rev-parse HEAD 2>/dev/null || true)}"
 pushd go/cmd/proxor_core
-go build -v -o "$DEST" -trimpath -ldflags "-w -s -X github.com/Ogstra/proxorlib/proxor_common.Version_proxor=$version_standalone" -tags "$PROXOR_CORE_TAGS"
+go build -v -o "$DEST" -trimpath -ldflags "-w -s -X github.com/Ogstra/proxorlib/proxor_common.Version_proxor=$version_standalone -X github.com/Ogstra/proxorlib/proxor_common.Commit_proxor=$build_commit" -tags "$PROXOR_CORE_TAGS"
 if [ "$GOOS" = "windows" ] && [ "$GOARCH" = "amd64" ]; then
   cronet_dir="$(go list -m -f '{{.Dir}}' github.com/sagernet/cronet-go/lib/windows_amd64)"
   cp "$cronet_dir/libcronet.dll" "$DEST/"
