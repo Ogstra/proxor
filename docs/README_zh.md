@@ -2,9 +2,9 @@
 
 [![Latest release](https://img.shields.io/github/v/release/Ogstra/proxor?include_prereleases&label=release)](https://github.com/Ogstra/proxor/releases)
 [![Downloads](https://img.shields.io/github/downloads/Ogstra/proxor/total?label=downloads)](https://github.com/Ogstra/proxor/releases)
-[![License](https://img.shields.io/github/license/Ogstra/proxor)](LICENSE)
+[![License](https://img.shields.io/github/license/Ogstra/proxor)](../LICENSE)
 
-[English](README.md) | **简体中文** | [Русский](README_ru.md) | [فارسی](README_fa.md)
+[English](../README.md) | **简体中文** | [Русский](README_ru.md) | [فارسی](README_fa.md)
 
 基于 **sing-box** 的 Qt 桌面代理客户端，支持 Windows、macOS 和 Linux。提供节点配置、订阅、路由规则、Tun 模式与系统代理功能。
 
@@ -36,7 +36,7 @@ brew install --cask ogstra/tap/proxor
 brew upgrade --cask proxor
 ```
 
-首次启用 Tun 模式或系统代理时会请求一次管理员密码，用于安装轻量后台服务。详情请参阅 [Build macOS](docs/Build_macOS.md#tun-and-system-proxy)。
+首次启用 Tun 模式或系统代理时会请求一次管理员密码，用于安装轻量后台服务。详情请参阅 [Build macOS](Build_macOS.md#tun-and-system-proxy)。
 
 ### Linux (x86_64)
 
@@ -67,7 +67,7 @@ cd proxor
 ./packaging/arch/build-from-release.sh v<version>
 ```
 
-更多选项、校验和与 Tun 权限配置请参阅 [Install on Linux](docs/Install_Linux.md)。
+更多选项、校验和与 Tun 权限配置请参阅 [Install on Linux](Install_Linux.md)。
 
 ## 系统要求
 
@@ -83,17 +83,17 @@ SOCKS (4/4a/5)、HTTP(S)、Shadowsocks、VMess、VLESS、Trojan、TUIC、NaivePr
 
 ## 文档
 
-- [Install on Linux](docs/Install_Linux.md)
-- [Linux runtime guide](docs/Run_Linux.md)
-- [Build Windows](docs/Build_Windows.md)
-- [Build macOS](docs/Build_macOS.md)
-- [Build Linux](docs/Build_Linux.md)
-- [Build Core](docs/Build_Core.md)
-- [Run flags](docs/RunFlags.md)
+- [Install on Linux](Install_Linux.md)
+- [Linux runtime guide](Run_Linux.md)
+- [Build Windows](Build_Windows.md)
+- [Build macOS](Build_macOS.md)
+- [Build Linux](Build_Linux.md)
+- [Build Core](Build_Core.md)
+- [Run flags](RunFlags.md)
 
 ## 许可证
 
-GPL-3.0，详见 [LICENSE](LICENSE)。
+GPL-3.0，详见 [LICENSE](../LICENSE)。
 
 ## 致谢
 

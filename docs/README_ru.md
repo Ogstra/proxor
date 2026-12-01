@@ -2,9 +2,9 @@
 
 [![Latest release](https://img.shields.io/github/v/release/Ogstra/proxor?include_prereleases&label=release)](https://github.com/Ogstra/proxor/releases)
 [![Downloads](https://img.shields.io/github/downloads/Ogstra/proxor/total?label=downloads)](https://github.com/Ogstra/proxor/releases)
-[![License](https://img.shields.io/github/license/Ogstra/proxor)](LICENSE)
+[![License](https://img.shields.io/github/license/Ogstra/proxor)](../LICENSE)
 
-[English](README.md) | [简体中文](README_zh.md) | **Русский** | [فارسی](README_fa.md)
+[English](../README.md) | [简体中文](README_zh.md) | **Русский** | [فارسی](README_fa.md)
 
 Десктопный Qt-клиент прокси на базе **sing-box** для Windows, macOS и Linux. Поддерживает профили, подписки, правила маршрутизации, режим Tun и системный прокси.
 
@@ -36,7 +36,7 @@ brew install --cask ogstra/tap/proxor
 brew upgrade --cask proxor
 ```
 
-При первом включении Tun или системного прокси система один раз запросит пароль администратора для установки небольшой фоновой службы. Подробнее: [Build macOS](docs/Build_macOS.md#tun-and-system-proxy).
+При первом включении Tun или системного прокси система один раз запросит пароль администратора для установки небольшой фоновой службы. Подробнее: [Build macOS](Build_macOS.md#tun-and-system-proxy).
 
 ### Linux (x86_64)
 
@@ -67,7 +67,7 @@ cd proxor
 ./packaging/arch/build-from-release.sh v<version>
 ```
 
-Дополнительные варианты установки, контрольные суммы и права для Tun: [Install on Linux](docs/Install_Linux.md).
+Дополнительные варианты установки, контрольные суммы и права для Tun: [Install on Linux](Install_Linux.md).
 
 ## Системные требования
 
@@ -83,17 +83,17 @@ SOCKS (4/4a/5), HTTP(S), Shadowsocks, VMess, VLESS, Trojan, TUIC, NaiveProxy, Hy
 
 ## Документация
 
-- [Install on Linux](docs/Install_Linux.md)
-- [Linux runtime guide](docs/Run_Linux.md)
-- [Build Windows](docs/Build_Windows.md)
-- [Build macOS](docs/Build_macOS.md)
-- [Build Linux](docs/Build_Linux.md)
-- [Build Core](docs/Build_Core.md)
-- [Run flags](docs/RunFlags.md)
+- [Install on Linux](Install_Linux.md)
+- [Linux runtime guide](Run_Linux.md)
+- [Build Windows](Build_Windows.md)
+- [Build macOS](Build_macOS.md)
+- [Build Linux](Build_Linux.md)
+- [Build Core](Build_Core.md)
+- [Run flags](RunFlags.md)
 
 ## Лицензия
 
-GPL-3.0. См. [LICENSE](LICENSE).
+GPL-3.0. См. [LICENSE](../LICENSE).
 
 ## Благодарности
 

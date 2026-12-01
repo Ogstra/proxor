@@ -4,7 +4,7 @@
 [![Downloads](https://img.shields.io/github/downloads/Ogstra/proxor/total?label=downloads)](https://github.com/Ogstra/proxor/releases)
 [![License](https://img.shields.io/github/license/Ogstra/proxor)](LICENSE)
 
-**English** | [简体中文](README_zh.md) | [Русский](README_ru.md) | [فارسی](README_fa.md)
+**English** | [简体中文](docs/README_zh.md) | [Русский](docs/README_ru.md) | [فارسی](docs/README_fa.md)
 
 Qt desktop proxy client powered by **sing-box** for Windows, macOS, and Linux. Supports profiles, subscriptions, routing rules, Tun mode, and system proxy.
 
