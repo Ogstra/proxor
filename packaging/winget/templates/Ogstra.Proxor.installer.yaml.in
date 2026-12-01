@@ -1,4 +1,4 @@
-# yaml-language-server: $schema=https://aka.ms/winget-manifest.installer.1.12.0.schema.json
+# yaml-language-server: $schema=https://aka.ms/winget-manifest.installer.1.28.0.schema.json
 
 PackageIdentifier: Ogstra.Proxor
 PackageVersion: @VERSION@
@@ -13,4 +13,4 @@ Installers:
       - RelativeFilePath: proxor/proxor.exe
         PortableCommandAlias: proxor
 ManifestType: installer
-ManifestVersion: 1.12.0
+ManifestVersion: 1.28.0

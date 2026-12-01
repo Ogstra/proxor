@@ -1,24 +1,28 @@
 # Proxor
 
 [![Latest release](https://img.shields.io/github/v/release/Ogstra/proxor?include_prereleases&label=release)](https://github.com/Ogstra/proxor/releases)
+[![Downloads](https://img.shields.io/github/downloads/Ogstra/proxor/total?label=downloads)](https://github.com/Ogstra/proxor/releases)
 [![License](https://img.shields.io/github/license/Ogstra/proxor)](LICENSE)
 
-Qt client for sing-box: profiles, subscriptions, routing, Tun mode and system proxy.
+**English** | [简体中文](README_zh.md) | [Русский](README_ru.md) | [فارسی](README_fa.md)
 
-<img width="717" height="559" alt="image" src="https://github.com/user-attachments/assets/d9b86402-7301-4e4e-971b-fef3ff2db247" />
+Qt desktop proxy client powered by **sing-box** for Windows, macOS, and Linux. Supports profiles, subscriptions, routing rules, Tun mode, and system proxy.
+
+<img width="717" height="559" alt="Proxor desktop interface" src="https://github.com/user-attachments/assets/d9b86402-7301-4e4e-971b-fef3ff2db247" />
 
 ## Install
 
-Download from the [releases page](https://github.com/Ogstra/proxor/releases). The stable release
-may only carry Windows files; macOS and Linux files are in the latest **prerelease**.
+Download the latest release from [GitHub Releases](https://github.com/Ogstra/proxor/releases). Every release includes `SHA256SUMS` and is built automatically via GitHub Actions.
 
 ### Windows
 
 1. Download `proxor-<version>-windows64.zip` and extract it.
 2. Run `proxor.exe`.
 
-If it reports missing DLLs, install the
-[Visual C++ Redistributable](https://aka.ms/vs/17/release/vc_redist.x64.exe).
+> [!NOTE]
+> Release binaries are unsigned, so Windows SmartScreen may show a warning on first launch (click **More info → Run anyway**). You can verify the archive against `SHA256SUMS` on the release page.
+
+If Windows reports missing DLLs, install the [Visual C++ Redistributable](https://aka.ms/vs/17/release/vc_redist.x64.exe).
 
 ### macOS (Apple Silicon and Intel)
 
@@ -32,8 +36,7 @@ Update:
 brew upgrade --cask proxor
 ```
 
-Tun and System Proxy ask for your administrator password once, to install a small background
-service. Details: [Build macOS](docs/Build_macOS.md#tun-and-system-proxy).
+Tun and System Proxy ask for your administrator password once to install a small background service. Details: [Build macOS](docs/Build_macOS.md#tun-and-system-proxy).
 
 ### Linux (x86_64)
 
@@ -56,7 +59,7 @@ Fedora:
 sudo dnf install ./proxor-<version>-1.fc44.x86_64.rpm
 ```
 
-Arch and CachyOS, without the AUR:
+Arch and CachyOS (without the AUR):
 
 ```bash
 git clone --depth 1 https://github.com/Ogstra/proxor
@@ -64,7 +67,7 @@ cd proxor
 ./packaging/arch/build-from-release.sh v<version>
 ```
 
-More options, checksums and Tun permissions: [Install on Linux](docs/Install_Linux.md).
+More options, checksums, and Tun permissions: [Install on Linux](docs/Install_Linux.md).
 
 ## Requirements
 
@@ -76,8 +79,7 @@ More options, checksums and Tun permissions: [Install on Linux](docs/Install_Lin
 
 ## Supported proxy types
 
-SOCKS (4/4a/5), HTTP(S), Shadowsocks, VMess, VLESS, Trojan, TUIC, NaiveProxy, Hysteria2,
-custom outbound, custom config, custom core.
+SOCKS (4/4a/5), HTTP(S), Shadowsocks, VMess, VLESS, Trojan, TUIC, NaiveProxy, Hysteria2, custom outbound, custom config, custom core.
 
 ## Documentation
 
