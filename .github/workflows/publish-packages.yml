@@ -128,8 +128,10 @@ jobs:
       - name: Validate the manifests
         shell: pwsh
         run: |
-          winget validate --manifest "$env:RUNNER_TEMP/winget/manifests"
-          if ($LASTEXITCODE -ne 0 -and $LASTEXITCODE -ne 40) { exit $LASTEXITCODE }
+          $out = winget validate --manifest "$env:RUNNER_TEMP/winget/manifests" 2>&1
+          $rc = $LASTEXITCODE
+          $out | ForEach-Object { $_ }
+          if ($rc -ne 0 -and -not ($out -match 'Manifest validation succeeded')) { exit $rc }
       - name: Open the pull request against microsoft/winget-pkgs
         if: ${{ !inputs.dry_run }}
         shell: pwsh
