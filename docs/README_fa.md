@@ -4,9 +4,9 @@
 
 [![Latest release](https://img.shields.io/github/v/release/Ogstra/proxor?include_prereleases&label=release)](https://github.com/Ogstra/proxor/releases)
 [![Downloads](https://img.shields.io/github/downloads/Ogstra/proxor/total?label=downloads)](https://github.com/Ogstra/proxor/releases)
-[![License](https://img.shields.io/github/license/Ogstra/proxor)](LICENSE)
+[![License](https://img.shields.io/github/license/Ogstra/proxor)](../LICENSE)
 
-[English](README.md) | [简体中文](README_zh.md) | [Русский](README_ru.md) | **فارسی**
+[English](../README.md) | [简体中文](README_zh.md) | [Русский](README_ru.md) | **فارسی**
 
 کلاینت دسکتاپ Qt بر پایه **sing-box** برای ویندوز، مک و لینوکس. دارای پشتیبانی از پروفایل‌ها، لینک‌های اشتراک (Subscription)، قوانین مسیریابی، حالت Tun و پروکسی سیستم.
 
@@ -46,7 +46,7 @@ brew upgrade --cask proxor
 
 <div dir="rtl">
 
-برای فعال‌سازی حالت Tun و پروکسی سیستم، یک بار رمز عبور مدیر سیستم (Administrator) جهت نصب یک سرویس پس‌زمینه کوچک درخواست می‌شود. جزئیات بیشتر: [Build macOS](docs/Build_macOS.md#tun-and-system-proxy).
+برای فعال‌سازی حالت Tun و پروکسی سیستم، یک بار رمز عبور مدیر سیستم (Administrator) جهت نصب یک سرویس پس‌زمینه کوچک درخواست می‌شود. جزئیات بیشتر: [Build macOS](Build_macOS.md#tun-and-system-proxy).
 
 ### لینوکس (x86_64)
 
@@ -93,7 +93,7 @@ cd proxor
 
 <div dir="rtl">
 
-گزینه‌های بیشتر، checksumها و دسترسی‌های Tun: [Install on Linux](docs/Install_Linux.md).
+گزینه‌های بیشتر، checksumها و دسترسی‌های Tun: [Install on Linux](Install_Linux.md).
 
 ## پیش‌نیازها
 
@@ -109,17 +109,17 @@ SOCKS (4/4a/5)، HTTP(S)، Shadowsocks، VMess، VLESS، Trojan، TUIC، NaivePr
 
 ## مستندات
 
-- [Install on Linux](docs/Install_Linux.md)
-- [Linux runtime guide](docs/Run_Linux.md)
-- [Build Windows](docs/Build_Windows.md)
-- [Build macOS](docs/Build_macOS.md)
-- [Build Linux](docs/Build_Linux.md)
-- [Build Core](docs/Build_Core.md)
-- [Run flags](docs/RunFlags.md)
+- [Install on Linux](Install_Linux.md)
+- [Linux runtime guide](Run_Linux.md)
+- [Build Windows](Build_Windows.md)
+- [Build macOS](Build_macOS.md)
+- [Build Linux](Build_Linux.md)
+- [Build Core](Build_Core.md)
+- [Run flags](RunFlags.md)
 
 ## مجوز
 
-GPL-3.0. فایل [LICENSE](LICENSE) را ببینید.
+GPL-3.0. فایل [LICENSE](../LICENSE) را ببینید.
 
 ## منابع و قدردانی
 
