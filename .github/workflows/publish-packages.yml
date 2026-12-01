@@ -132,6 +132,7 @@ jobs:
           $rc = $LASTEXITCODE
           $out | ForEach-Object { $_ }
           if ($rc -ne 0 -and -not ($out -match 'Manifest validation succeeded')) { exit $rc }
+          exit 0
       - name: Open the pull request against microsoft/winget-pkgs
         if: ${{ !inputs.dry_run }}
         shell: pwsh
