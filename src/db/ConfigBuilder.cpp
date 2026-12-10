@@ -663,28 +663,32 @@ namespace ProxorGui {
         }
 
         // sing-box common rule object
+        // sing-box removed geoip/geosite database matching in 1.12: a rule carrying either made the router
+        // refuse the whole config. geoip:private has a native equivalent; other geo entries are left out
+        // and named once in the log (a rule-set would be needed for them).
         auto make_rule = [&](const QStringList &list, bool isIP = false) {
             QJsonObject rule;
             //
             QJsonArray ip_cidr;
-            QJsonArray geoip;
+            bool ipIsPrivate = false;
             //
             QJsonArray domain_keyword;
             QJsonArray domain_subdomain;
             QJsonArray domain_regexp;
             QJsonArray domain_full;
-            QJsonArray geosite;
+            QStringList ignoredGeo;
             for (auto item: list) {
                 if (isIP) {
                     if (item.startsWith("geoip:")) {
-                        geoip += item.replace("geoip:", "");
+                        if (item.compare("geoip:private", Qt::CaseInsensitive) == 0) ipIsPrivate = true;
+                        else ignoredGeo += item;
                     } else {
                         ip_cidr += item;
                     }
                 } else {
                     // https://www.v2fly.org/config/dns.html#dnsobject
                     if (item.startsWith("geosite:")) {
-                        geosite += item.replace("geosite:", "");
+                        ignoredGeo += item;
                     } else if (item.startsWith("full:")) {
                         domain_full += item.replace("full:", "").toLower();
                     } else if (item.startsWith("domain:")) {
@@ -698,19 +702,30 @@ namespace ProxorGui {
                     }
                 }
             }
+            if (!ignoredGeo.isEmpty()) {
+                static QSet<QString> reported; // once per entry and run, not on every start
+                QStringList fresh;
+                for (const auto &g: ignoredGeo)
+                    if (!reported.contains(g)) fresh += g;
+                if (!fresh.isEmpty()) {
+                    for (const auto &g: fresh) reported.insert(g);
+                    ProxorGui_log::Write(ProxorGui_log::Level::Warning,
+                                         QStringLiteral("Routing: %1 ignored; geosite/geoip lists are not supported by this core. Use domain:, full:, keyword:, regexp: or IP ranges instead.")
+                                             .arg(fresh.join(", ")));
+                }
+            }
             if (isIP) {
-                if (ip_cidr.isEmpty() && geoip.isEmpty()) return rule;
-                rule["ip_cidr"] = ip_cidr;
-                rule["geoip"] = geoip;
+                if (ip_cidr.isEmpty() && !ipIsPrivate) return rule;
+                if (!ip_cidr.isEmpty()) rule["ip_cidr"] = ip_cidr;
+                if (ipIsPrivate) rule["ip_is_private"] = true;
             } else {
-                if (domain_keyword.isEmpty() && domain_subdomain.isEmpty() && domain_regexp.isEmpty() && domain_full.isEmpty() && geosite.isEmpty()) {
+                if (domain_keyword.isEmpty() && domain_subdomain.isEmpty() && domain_regexp.isEmpty() && domain_full.isEmpty()) {
                     return rule;
                 }
                 rule["domain"] = domain_full;
                 rule["domain_suffix"] = domain_subdomain; // v2ray Subdomain => sing-box suffix
                 rule["domain_keyword"] = domain_keyword;
                 rule["domain_regex"] = domain_regexp;
-                rule["geosite"] = geosite;
             }
             return rule;
         };
