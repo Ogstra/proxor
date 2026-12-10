@@ -1,4 +1,5 @@
 #include "db/ProxyEntity.hpp"
+#include "fmt/HopPorts.hpp"
 #include "fmt/includes.h"
 
 namespace ProxorGui_fmt {
@@ -201,9 +202,13 @@ namespace ProxorGui_fmt {
             outbound["up_mbps"] = uploadMbps;
             outbound["down_mbps"] = downloadMbps;
 
-            if (!hopPort.trimmed().isEmpty()) {
-                outbound["hop_ports"] = hopPort;
-                outbound["hop_interval"] = hopInterval;
+            // sing-box knows server_ports (a "start:end" list) and a duration string; the old
+            // hop_ports/number pair made the whole config fail to decode.
+            const auto serverPorts = Hysteria2ServerPorts(hopPort);
+            if (!serverPorts.isEmpty()) {
+                outbound["server_ports"] = QList2QJsonArray(serverPorts);
+                const auto interval = Hysteria2HopInterval(hopInterval);
+                if (!interval.isEmpty()) outbound["hop_interval"] = interval;
             }
             if (!obfsPassword.isEmpty()) {
                 outbound["obfs"] = QJsonObject{
