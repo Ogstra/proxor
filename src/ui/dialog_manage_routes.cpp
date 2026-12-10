@@ -2,7 +2,6 @@
 #include "ui_dialog_manage_routes.h"
 
 #include "3rdparty/qv2ray/v2/ui/widgets/editors/w_JsonEditor.hpp"
-#include "3rdparty/qv2ray/v3/components/GeositeReader/GeositeReader.hpp"
 #include "main/GuiUtils.hpp"
 #include "fmt/Preset.hpp"
 #include "ui/ThemeManager.hpp"
@@ -194,15 +193,14 @@ DialogManageRoutes::DialogManageRoutes(QWidget *parent) : QDialog(parent), ui(ne
     builtInSchemesMenu->addActions(this->getBuiltInSchemes());
     ui->preset->setMenu(builtInSchemesMenu);
 
-    QString geoipFn = ProxorGui::FindCoreAsset("geoip.dat");
-    QString geositeFn = ProxorGui::FindCoreAsset("geosite.dat");
-    //
-    const auto sourceStringsDomain = Qv2ray::components::GeositeReader::ReadGeoSiteFromFile(geositeFn);
+    // The core cannot match geosite/geoip lists (sing-box 1.12 removed them), so the editors no longer
+    // offer geosite.dat/geoip.dat names; "geoip:private" is the one geo entry the config builder maps.
+    const QStringList sourceStringsDomain;
     directDomainTxt = new AutoCompleteTextEdit("geosite", sourceStringsDomain, this);
     proxyDomainTxt = new AutoCompleteTextEdit("geosite", sourceStringsDomain, this);
     blockDomainTxt = new AutoCompleteTextEdit("geosite", sourceStringsDomain, this);
     //
-    const auto sourceStringsIP = Qv2ray::components::GeositeReader::ReadGeoSiteFromFile(geoipFn);
+    const QStringList sourceStringsIP{QStringLiteral("private")};
     directIPTxt = new AutoCompleteTextEdit("geoip", sourceStringsIP, this);
     proxyIPTxt = new AutoCompleteTextEdit("geoip", sourceStringsIP, this);
     blockIPTxt = new AutoCompleteTextEdit("geoip", sourceStringsIP, this);
@@ -220,12 +218,12 @@ DialogManageRoutes::DialogManageRoutes(QWidget *parent) : QDialog(parent), ui(ne
         editor->setPlaceholderText(placeholder);
         editor->setLineWrapMode(QPlainTextEdit::NoWrap);
     };
-    prepareRuleEditor(directIPTxt, tr("geoip:private\ngeoip:cn"));
-    prepareRuleEditor(proxyIPTxt, tr("geoip:telegram"));
-    prepareRuleEditor(blockIPTxt, tr("geoip:private"));
-    prepareRuleEditor(directDomainTxt, tr("geosite:private\ngeosite:cn"));
-    prepareRuleEditor(proxyDomainTxt, tr("geosite:geolocation-!cn"));
-    prepareRuleEditor(blockDomainTxt, tr("geosite:category-ads-all"));
+    prepareRuleEditor(directIPTxt, tr("geoip:private\n192.168.0.0/16"));
+    prepareRuleEditor(proxyIPTxt, tr("91.108.4.0/22"));
+    prepareRuleEditor(blockIPTxt, tr("203.0.113.0/24"));
+    prepareRuleEditor(directDomainTxt, tr("domain:example.com\nfull:intranet.example"));
+    prepareRuleEditor(proxyDomainTxt, tr("domain:github.com\nkeyword:google"));
+    prepareRuleEditor(blockDomainTxt, tr("domain:ads.example\nregexp:^track\\."));
     for (auto *box: {ui->directIpBox, ui->proxyIpBox, ui->blockIpBox,
                      ui->directDomainBox, ui->proxyDomainBox, ui->blockDomainBox}) {
         box->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Expanding);
@@ -388,7 +386,7 @@ bool DialogManageRoutes::save(QStringList &flags) {
 
 QList<QAction *> DialogManageRoutes::getBuiltInSchemes() {
     QList<QAction *> list;
-    list.append(this->schemeToAction(tr("Bypass LAN and China"), routing_cn_lan));
+    list.append(this->schemeToAction(tr("Bypass LAN"), routing_cn_lan));
     list.append(this->schemeToAction(tr("Global"), routing_global));
     return list;
 }
@@ -641,7 +639,7 @@ void DialogManageRoutes::buildDirectSitesTab() {
     layout->setContentsMargins(0, 0, 0, 0);
     layout->setSpacing(8);
 
-    auto *hint = new QLabel(tr("Apply these sites as direct/bypass for the selected subscriptions or profiles. One site per line (same syntax as routing: example.com, domain:..., full:..., keyword:..., regexp:..., geosite:...)."), this);
+    auto *hint = new QLabel(tr("Apply these sites as direct/bypass for the selected subscriptions or profiles. One site per line (same syntax as routing: example.com, domain:..., full:..., keyword:..., regexp:...)."), this);
     hint->setWordWrap(true);
     layout->addWidget(hint);
 

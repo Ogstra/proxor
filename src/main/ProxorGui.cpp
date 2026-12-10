@@ -433,15 +433,14 @@ namespace ProxorGui {
     // preset routing
     Routing::Routing(int preset) : JsonStore() {
         if (preset == 1) {
-            direct_ip =
-                "geoip:cn\n"
-                "geoip:private";
-            direct_domain = "geosite:cn";
+            // The core has no geoip/geosite databases (removed in sing-box 1.12), so the preset keeps
+            // to what it can match: private and LAN addresses, plus a few telemetry domains.
+            direct_ip = "geoip:private";
+            direct_domain = "";
             proxy_ip = "";
             proxy_domain = "";
             block_ip = "";
             block_domain =
-                "geosite:category-ads-all\n"
                 "domain:appcenter.ms\n"
                 "domain:firebase.io\n"
                 "domain:crashlytics.com\n";
