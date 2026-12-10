@@ -1041,9 +1041,12 @@ namespace ProxorGui {
         const auto dnsDirect = QJsonObject2QString(BuildTypedDnsServer("dns-direct", "local", {}, dataStore->routing->direct_dns_strategy), true);
         const auto dnsLocal = QJsonObject2QString(BuildTypedDnsServer("dns-local", BOX_UNDERLYING_DNS), true);
         auto routeExclusions = BuildTunRouteExclusions();
+#ifdef Q_OS_WIN
+        // Windows NCSI probe destinations, as for the internal Tun: only Windows needs them outside the tunnel.
         routeExclusions += "13.107.4.52/32";
         routeExclusions += "23.103.160.10/32";
         routeExclusions += "131.107.255.255/32";
+#endif
         // gen config
         auto configFn = ":/proxor/vpn/sing-box-vpn.json";
         if (QFile::exists("vpn/sing-box-vpn.json")) configFn = "vpn/sing-box-vpn.json";
