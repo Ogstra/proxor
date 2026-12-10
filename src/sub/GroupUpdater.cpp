@@ -629,6 +629,7 @@ namespace ProxorGui_sub {
                     const bool vlessTls = Node2Bool(proxy["tls"]) || NodeChild(proxy, {"reality-opts"}).IsMap();
                     bean->stream->security = (type == "trojan" || vlessTls) ? "tls" : "";
                     bean->stream->network = Node2QString(proxy["network"], "tcp");
+                    if (bean->stream->network == "h2") bean->stream->network = "http"; // sing-box calls it http
                     bean->stream->sni = FIRST_OR_SECOND(Node2QString(proxy["sni"]), Node2QString(proxy["servername"]));
                     bean->stream->alpn = Node2QStringList(proxy["alpn"]).join(",");
                     bean->stream->allow_insecure = Node2Bool(proxy["skip-cert-verify"]);
@@ -653,11 +654,26 @@ namespace ProxorGui_sub {
                         bean->stream->path = Node2QString(ws["path"]);
                         bean->stream->ws_early_data_length = Node2Int(ws["max-early-data"]);
                         bean->stream->ws_early_data_name = Node2QString(ws["early-data-header-name"]);
+                        // mihomo's HTTPUpgrade is a ws-opts flag, not a network of its own.
+                        if (Node2Bool(ws["v2ray-http-upgrade"])) {
+                            bean->stream->network = "httpupgrade";
+                            bean->stream->ws_early_data_length = 0;
+                            bean->stream->ws_early_data_name.clear();
+                        }
                     }
 
                     auto grpc = NodeChild(proxy, {"grpc-opts", "grpc-opt"});
                     if (grpc.IsMap()) {
                         bean->stream->path = Node2QString(grpc["grpc-service-name"]);
+                    }
+
+                    auto h2 = NodeChild(proxy, {"h2-opts", "h2-opt"});
+                    if (h2.IsMap()) {
+                        for (auto host: h2["host"]) {
+                            bean->stream->host = Node2QString(host);
+                            break;
+                        }
+                        bean->stream->path = Node2QString(h2["path"]);
                     }
 
                     auto reality = NodeChild(proxy, {"reality-opts"});
@@ -704,6 +720,13 @@ namespace ProxorGui_sub {
                         // for Xray
                         if (Node2QString(ws["early-data-header-name"]) == "Sec-WebSocket-Protocol") {
                             bean->stream->path += "?ed=" + Node2QString(ws["max-early-data"]);
+                        }
+                        // mihomo's HTTPUpgrade is a ws-opts flag, not a network of its own.
+                        if (Node2Bool(ws["v2ray-http-upgrade"])) {
+                            bean->stream->network = "httpupgrade";
+                            bean->stream->path = Node2QString(ws["path"]);
+                            bean->stream->ws_early_data_length = 0;
+                            bean->stream->ws_early_data_name.clear();
                         }
                     }
 
