@@ -968,11 +968,8 @@ namespace ProxorGui {
             }
         }
 
-        // geopath
-        auto geoip = FindCoreAsset("geoip.db");
-        auto geosite = FindCoreAsset("geosite.db");
-        if (geoip.isEmpty()) status->result->error = +"geoip.db not found";
-        if (geosite.isEmpty()) status->result->error = +"geosite.db not found";
+        // No geoip.db/geosite.db here: sing-box 1.12 ignores route.geoip/route.geosite, and requiring the
+        // files only stopped every profile from starting where they were missing.
 
         // final add routing rule
         auto routingRules = QString2QJsonObject(dataStore->routing->custom)["rules"].toArray();
@@ -982,18 +979,7 @@ namespace ProxorGui {
         auto routeObj = QJsonObject{
             {"rules", routingRules},
             {"auto_detect_interface", dataStore->spmode_vpn}, // TODO force enable?
-            {
-                "geoip",
-                QJsonObject{
-                    {"path", geoip},
-                },
-            },
-            {
-                "geosite",
-                QJsonObject{
-                    {"path", geosite},
-                },
-            }};
+        };
         if (!status->forTest) {
             // Whitelist mode: only the listed processes/CIDRs go through the proxy, everything else is direct
             const bool whitelistTun = UseInternalTun() && dataStore->spmode_vpn && dataStore->vpn_rule_white;
@@ -1006,8 +992,6 @@ namespace ProxorGui {
             routeObj["default_domain_resolver"] = domainResolver;
         }
         if (status->forExport) {
-            routeObj.remove("geoip");
-            routeObj.remove("geosite");
             routeObj.remove("auto_detect_interface");
         }
         if (!status->forTest) {
