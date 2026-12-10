@@ -8,7 +8,10 @@ namespace ProxorWifi {
 
 namespace {
 
-QString T(const char *text) { return QCoreApplication::translate("WifiSsid", text); }
+// Tr::tr rather than a helper taking a const char*, so lupdate finds every string.
+struct Tr {
+    Q_DECLARE_TR_FUNCTIONS(WifiSsid)
+};
 
 // Third column ("skip on SSIDs") of every non-comment hosts line, as a set of exact trimmed SSIDs.
 // Returns false in `any` when no line carries a usable third column.
@@ -64,14 +67,14 @@ WifiReading ParseNetshInterfaces(const QString &output) {
             }
         }
     }
-    if (sawEmptySsid) return NotConnected(T("Not connected to a Wi-Fi network."), source);
+    if (sawEmptySsid) return NotConnected(Tr::tr("Not connected to a Wi-Fi network."), source);
     if (output.contains("location permission", Qt::CaseInsensitive)) {
-        return PermissionNeeded(T("Windows blocks reading the Wi-Fi network name until location access is allowed. "
+        return PermissionNeeded(Tr::tr("Windows blocks reading the Wi-Fi network name until location access is allowed. "
                                   "Turn it on in Settings > Privacy & security > Location."),
                                 source);
     }
     if (output.contains("no wireless interface", Qt::CaseInsensitive)) {
-        return NotConnected(T("No Wi-Fi adapter was found on this computer."), source);
+        return NotConnected(Tr::tr("No Wi-Fi adapter was found on this computer."), source);
     }
     return NotConnected(QString(), source);
 }
@@ -109,7 +112,7 @@ WifiReading ParseNmcliWifiList(const QByteArray &terseOutput) {
         if (!split || active.trimmed() != "yes") continue;
         const QString decoded = DecodeSsidBytes(ssid);
         if (decoded.isEmpty()) {
-            return NotConnected(T("Connected to a Wi-Fi network with a hidden name."), source);
+            return NotConnected(Tr::tr("Connected to a Wi-Fi network with a hidden name."), source);
         }
         return Connected(decoded, source);
     }
@@ -136,18 +139,18 @@ bool HostsSkipDiffers(const QString &hostsMapping, const QString &oldSsid, const
 QString DescribeReading(const WifiReading &r) {
     switch (r.state) {
         case ReadState::Connected: {
-            QString text = T("Connected to Wi-Fi network \"%1\".").arg(r.ssid);
-            if (!r.source.isEmpty()) text += T(" (via %1)").arg(r.source);
+            QString text = Tr::tr("Connected to Wi-Fi network \"%1\".").arg(r.ssid);
+            if (!r.source.isEmpty()) text += Tr::tr(" (via %1)").arg(r.source);
             return text;
         }
         case ReadState::NotConnected:
-            return r.detail.isEmpty() ? T("Not connected to a Wi-Fi network.") : r.detail;
+            return r.detail.isEmpty() ? Tr::tr("Not connected to a Wi-Fi network.") : r.detail;
         case ReadState::PermissionNeeded:
-            return r.detail.isEmpty() ? T("Proxor is not allowed to read the Wi-Fi network name.") : r.detail;
+            return r.detail.isEmpty() ? Tr::tr("Proxor is not allowed to read the Wi-Fi network name.") : r.detail;
         case ReadState::Unavailable:
-            return r.detail.isEmpty() ? T("Wi-Fi network detection is not available.") : r.detail;
+            return r.detail.isEmpty() ? Tr::tr("Wi-Fi network detection is not available.") : r.detail;
     }
-    return T("Wi-Fi network detection is not available.");
+    return Tr::tr("Wi-Fi network detection is not available.");
 }
 
 QString DescribePermission(PermissionState state) {
@@ -156,16 +159,16 @@ QString DescribePermission(PermissionState state) {
         case PermissionState::Granted:
             return QString();
         case PermissionState::NotDetermined:
-            return T("The operating system treats Wi-Fi network names as location data, so Proxor must ask for "
+            return Tr::tr("The operating system treats Wi-Fi network names as location data, so Proxor must ask for "
                      "Location access to read it. Proxor never reads or stores your location.");
         case PermissionState::Denied:
-            return T("Location access for Proxor is off. Turn it on in System Settings > Privacy & Security > "
+            return Tr::tr("Location access for Proxor is off. Turn it on in System Settings > Privacy & Security > "
                      "Location Services so On-Demand and \"Skip on SSIDs\" can see the Wi-Fi network.");
         case PermissionState::Restricted:
-            return T("Location access is restricted by a profile or an administrator, so Proxor cannot read the "
+            return Tr::tr("Location access is restricted by a profile or an administrator, so Proxor cannot read the "
                      "Wi-Fi network name.");
         case PermissionState::ServicesDisabled:
-            return T("Location Services is turned off. Turn it on in System Settings > Privacy & Security > "
+            return Tr::tr("Location Services is turned off. Turn it on in System Settings > Privacy & Security > "
                      "Location Services.");
     }
     return QString();

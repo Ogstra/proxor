@@ -258,7 +258,7 @@ namespace ProxorGui {
     QString BuildChain(int chainId, const std::shared_ptr<BuildConfigStatus> &status) {
         auto group = profileManager->GetGroup(status->ent->gid);
         if (group == nullptr) {
-            status->result->error = QStringLiteral("This profile is not in any group, your data may be corrupted.");
+            status->result->error = QObject::tr("This profile is not in any group, your data may be corrupted.");
             return {};
         }
 
@@ -404,7 +404,7 @@ namespace ProxorGui {
             auto ext_socks_port = 0;
             auto thisExternalStat = ent->bean->NeedExternal(isFirstProfile);
             if (thisExternalStat < 0) {
-                status->result->error = "This configuration cannot be set automatically, please try another.";
+                status->result->error = QObject::tr("This configuration cannot be set automatically, please try another.");
                 return {};
             }
 

@@ -4,9 +4,10 @@
 
 namespace {
 
-QString tr(const char *text) {
-    return QCoreApplication::translate("MacHelperPolicy", text);
-}
+// Tr::tr rather than a helper taking a const char*, so lupdate finds every string.
+struct Tr {
+    Q_DECLARE_TR_FUNCTIONS(MacHelperPolicy)
+};
 
 constexpr int kMaxReasonLength = 300;
 
@@ -36,21 +37,21 @@ MacTunStartupDecision DecideMacTunStartup(bool rememberedTun, MacHelperState sta
         return {MacTunStartupAction::RestoreTun, true, QString()};
     case MacHelperState::NotInstalled:
         return {MacTunStartupAction::SkipNotInstalled, false,
-                tr("Tun Mode is remembered, but the Proxor service is not installed (Homebrew upgrades remove it). "
+                Tr::tr("Tun Mode is remembered, but the Proxor service is not installed (Homebrew upgrades remove it). "
                    "Connecting without Tun; turn on Tun Mode to install the service.")};
     case MacHelperState::InstalledNotRunning:
         return {MacTunStartupAction::SkipNotRunning, false,
-                tr("Tun Mode is remembered, but the Proxor service is not running. "
+                Tr::tr("Tun Mode is remembered, but the Proxor service is not running. "
                    "Allow Proxor in System Settings > General > Login Items & Extensions, "
                    "or reinstall it from Tun settings. Connecting without Tun.")};
     case MacHelperState::NotAuthorized:
         return {MacTunStartupAction::SkipNotAuthorized, false,
-                tr("Tun Mode is remembered, but the Proxor service on this Mac was installed by another user "
+                Tr::tr("Tun Mode is remembered, but the Proxor service on this Mac was installed by another user "
                    "and does not accept this one yet. Connecting without Tun; turn on Tun Mode to allow this user "
                    "(one administrator password prompt).")};
     case MacHelperState::Outdated:
         return {MacTunStartupAction::SkipOutdated, false,
-                tr("Tun Mode is remembered, but the Proxor service needs an update. "
+                Tr::tr("Tun Mode is remembered, but the Proxor service needs an update. "
                    "Connecting without Tun; turn on Tun Mode to update it.")};
     }
     return {MacTunStartupAction::NoTun, false, QString()};
@@ -86,8 +87,8 @@ MacAdminScriptResult ClassifyMacAdminScriptResult(int exitCode, const QString &s
         }
     }
     if (reason.isEmpty()) {
-        reason = exitCode < 0 ? tr("the administrator script did not finish")
-                              : tr("the administrator script failed (exit code %1)").arg(exitCode);
+        reason = exitCode < 0 ? Tr::tr("the administrator script did not finish")
+                              : Tr::tr("the administrator script failed (exit code %1)").arg(exitCode);
     }
     if (reason.size() > kMaxReasonLength) reason = reason.left(kMaxReasonLength - 3) + QStringLiteral("...");
     return {MacAdminScriptOutcome::Failed, reason};
@@ -96,8 +97,8 @@ MacAdminScriptResult ClassifyMacAdminScriptResult(int exitCode, const QString &s
 QString MacTunFailureText(const QString &reason) {
     auto cleaned = reason.trimmed();
     while (cleaned.endsWith(QLatin1Char('.'))) cleaned.chop(1);
-    if (cleaned.isEmpty()) cleaned = tr("unknown error");
-    return tr("Tun could not start: %1. Turn off Tun Mode to connect without it.").arg(cleaned);
+    if (cleaned.isEmpty()) cleaned = Tr::tr("unknown error");
+    return Tr::tr("Tun could not start: %1. Turn off Tun Mode to connect without it.").arg(cleaned);
 }
 
 QStringList MacDefaultProxyBypass() {
@@ -118,18 +119,18 @@ MacStartupInstallDecision DecideMacStartupInstall(bool rememberedTun, bool remem
         if (rememberedTun) return DecideMacTunStartup(true, state).logLine;
         switch (state) {
         case MacHelperState::NotInstalled:
-            return tr("System Proxy is remembered, but the Proxor service is not installed. "
+            return Tr::tr("System Proxy is remembered, but the Proxor service is not installed. "
                       "Connecting without System Proxy; turn on System Proxy to install the service.");
         case MacHelperState::InstalledNotRunning:
-            return tr("System Proxy is remembered, but the Proxor service is not running. "
+            return Tr::tr("System Proxy is remembered, but the Proxor service is not running. "
                       "Allow Proxor in System Settings > General > Login Items & Extensions, "
                       "or reinstall it from Tun settings. Connecting without System Proxy.");
         case MacHelperState::NotAuthorized:
-            return tr("System Proxy is remembered, but the Proxor service on this Mac was installed by another user "
+            return Tr::tr("System Proxy is remembered, but the Proxor service on this Mac was installed by another user "
                       "and does not accept this one yet. Connecting without System Proxy; turn on System Proxy to "
                       "allow this user (one administrator password prompt).");
         case MacHelperState::Outdated:
-            return tr("System Proxy is remembered, but the Proxor service needs an update. "
+            return Tr::tr("System Proxy is remembered, but the Proxor service needs an update. "
                       "Connecting without System Proxy; turn on System Proxy to update it.");
         case MacHelperState::Ready: break;
         }
@@ -142,20 +143,20 @@ MacStartupInstallDecision DecideMacStartupInstall(bool rememberedTun, bool remem
     }
 
     QString feature;
-    if (rememberedTun && rememberedSystemProxy) feature = tr("Tun Mode and System Proxy");
-    else if (rememberedTun) feature = tr("Tun Mode");
-    else feature = tr("System Proxy");
+    if (rememberedTun && rememberedSystemProxy) feature = Tr::tr("Tun Mode and System Proxy");
+    else if (rememberedTun) feature = Tr::tr("Tun Mode");
+    else feature = Tr::tr("System Proxy");
     return {MacStartupInstallAction::Prompt, DecideMacHelperEnable(state), feature, QString()};
 }
 
 QString MacStartupInstallDeclinedText(bool tun, bool systemProxy) {
     if (tun && systemProxy) {
-        return tr("Proxor connected without Tun and System Proxy. "
+        return Tr::tr("Proxor connected without Tun and System Proxy. "
                   "To enable them, turn them on in Settings > Tun settings and the System Proxy option.");
     }
     if (systemProxy) {
-        return tr("Proxor connected without System Proxy. "
+        return Tr::tr("Proxor connected without System Proxy. "
                   "To enable it, turn on System Proxy again and install the service when asked.");
     }
-    return tr("Proxor connected without Tun. To enable it, turn on Tun Mode in Settings > Tun settings.");
+    return Tr::tr("Proxor connected without Tun. To enable it, turn on Tun Mode in Settings > Tun settings.");
 }

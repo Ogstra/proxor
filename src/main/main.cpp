@@ -12,6 +12,7 @@
 
 #include "3rdparty/RunGuard.hpp"
 #include "main/ProxorGui.hpp"
+#include "main/Translations.hpp"
 #include "sys/AutoRun.hpp"
 #include "sys/DesktopPortal.hpp"
 #include "sys/LogFile.hpp"
@@ -203,6 +204,8 @@ int main(int argc, char* argv[]) {
             return 0;
     }
     auto isLoaded = ProxorGui::dataStore->Load();
+    // Before any window or translated string exists: the language applies to the whole session.
+    ProxorI18n::Install(ProxorGui::dataStore->ui_language);
     auto normalizeVersion = [](QString version) {
         version = SubStrBefore(version, "-").trimmed();
         return version;

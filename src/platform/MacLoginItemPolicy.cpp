@@ -1,4 +1,5 @@
 #include "platform/MacLoginItemPolicy.hpp"
+#include <QCoreApplication>
 
 #include <QDir>
 #include <QXmlStreamReader>
@@ -99,7 +100,7 @@ bool ShouldRefreshMacLaunchAgent(const QStringList &existing, const QStringList 
     return !existingTargetExists;
 }
 
-QString MacLoginItemsLocation() { return QStringLiteral("System Settings > General > Login Items & Extensions"); }
+QString MacLoginItemsLocation() { return QCoreApplication::translate("MacLoginItem", "System Settings > General > Login Items & Extensions"); }
 
 MacAutostartView DecideMacAutostartView(bool agentExists, const QString &agentTarget, const QString &thisApp,
                                         MacLoginItemStatus status) {
@@ -108,19 +109,19 @@ MacAutostartView DecideMacAutostartView(bool agentExists, const QString &agentTa
 
     if (QDir::cleanPath(agentTarget) != QDir::cleanPath(thisApp)) {
         v.note = agentTarget.isEmpty()
-            ? QStringLiteral("Start with system is set, but its login agent is not valid. Turn it on here to repair it.")
-            : QStringLiteral("Start with system is set for another copy of Proxor (%1). Turn it on here to start this "
-                             "copy instead.").arg(agentTarget);
+            ? QCoreApplication::translate("MacLoginItem", "Start with system is set, but its login agent is not valid. Turn it on here to repair it.")
+            : QCoreApplication::translate("MacLoginItem", "Start with system is set for another copy of Proxor (%1). Turn it on here to "
+                                                                       "start this copy instead.").arg(agentTarget);
         return v;
     }
 
     v.checked = true;
     if (status == MacLoginItemStatus::RequiresApproval) {
         v.needsAttention = true;
-        v.note = QStringLiteral("Start with system is turned off in %1.").arg(MacLoginItemsLocation());
+        v.note = QCoreApplication::translate("MacLoginItem", "Start with system is turned off in %1.").arg(MacLoginItemsLocation());
     } else if (status == MacLoginItemStatus::NotRegistered || status == MacLoginItemStatus::NotFound) {
         v.needsAttention = true;
-        v.note = QStringLiteral("macOS does not list the Proxor login item yet.");
+        v.note = QCoreApplication::translate("MacLoginItem", "macOS does not list the Proxor login item yet.");
     }
     return v;
 }

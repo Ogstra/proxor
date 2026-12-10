@@ -12,6 +12,7 @@
 #include "ui/dialog_hotkey.h"
 #include "main/GuiUtils.hpp"
 #include "main/ProxorGui.hpp"
+#include "main/Translations.hpp"
 #include "sys/AutoRun.hpp"
 #include "platform/PlatformCapabilitiesApp.hpp"
 #include "platform/CapabilityUi.hpp"
@@ -206,18 +207,22 @@ DialogBasicSettings::DialogBasicSettings(QWidget *parent)
         if (auto *bb = page->findChild<QDialogButtonBox *>()) bb->hide();
     };
     auto *routingHost = new QWidget(this);
+    routingHost->setObjectName(QStringLiteral("Routing"));
     auto *routingLay = new QVBoxLayout(routingHost);
     routingLay->setContentsMargins(0, 0, 0, 0);
     const int routingIdx = ui->tabWidget->addTab(routingHost, tr("Routing"));
     auto *vpnHost = new QWidget(this);
+    vpnHost->setObjectName(QStringLiteral("Tun"));
     auto *vpnLay = new QVBoxLayout(vpnHost);
     vpnLay->setContentsMargins(0, 0, 0, 0);
     const int vpnIdx = ui->tabWidget->addTab(vpnHost, tr("Tun"));
     auto *ssidHost = new QWidget(this);
+    ssidHost->setObjectName(QStringLiteral("On-Demand"));
     auto *ssidLay = new QVBoxLayout(ssidHost);
     ssidLay->setContentsMargins(0, 0, 0, 0);
     const int ssidIdx = ui->tabWidget->addTab(ssidHost, tr("On-Demand"));
     auto *hotkeyHost = new QWidget(this);
+    hotkeyHost->setObjectName(QStringLiteral("Hotkeys"));
     auto *hotkeyLay = new QVBoxLayout(hotkeyHost);
     hotkeyLay->setContentsMargins(0, 0, 0, 0);
     const int hotkeyIdx = ui->tabWidget->addTab(hotkeyHost, tr("Hotkeys"));
@@ -431,6 +436,15 @@ DialogBasicSettings::DialogBasicSettings(QWidget *parent)
         themeNote->setVisible(true);
     }
 #endif
+    ui->ui_language->addItem(tr("Auto (system language)"), QString());
+    for (const auto &language: ProxorI18n::AvailableLanguages()) {
+        ui->ui_language->addItem(language.second, language.first);
+    }
+    if (const int languageIndex = ui->ui_language->findData(ProxorGui::dataStore->ui_language); languageIndex >= 0) {
+        ui->ui_language->setCurrentIndex(languageIndex);
+    }
+    ui->ui_language->setToolTip(tr("Takes effect after Proxor restarts."));
+
     RefreshThemeModeOptions(ui->theme, ui->theme_mode);
     // Re-run once shown so the disabled combo repaints greyed (the construction
     // -time call runs before the widget is visible, so its repaint is a no-op).
@@ -598,6 +612,10 @@ void DialogBasicSettings::accept() {
     D_SAVE_BOOL(check_include_pre)
     D_SAVE_BOOL(start_minimal)
     D_SAVE_INT(max_log_line)
+    if (const auto language = ui->ui_language->currentData().toString(); language != ProxorGui::dataStore->ui_language) {
+        ProxorGui::dataStore->ui_language = language;
+        CACHE.needRestart = true;
+    }
 
     if (ProxorGui::dataStore->max_log_line <= 0) {
         ProxorGui::dataStore->max_log_line = 200;
@@ -699,10 +717,11 @@ bool DialogBasicSettings::eventFilter(QObject *watched, QEvent *event) {
     return QDialog::eventFilter(watched, event);
 }
 
-void DialogBasicSettings::selectSection(const QString &title) {
+void DialogBasicSettings::selectSection(const QString &key) {
     if (m_settingsNav == nullptr) return;
+    // By page object name, not the tab title: the title is translated.
     for (int i = 0; i < ui->tabWidget->count(); ++i) {
-        if (ui->tabWidget->tabText(i) == title) {
+        if (ui->tabWidget->widget(i)->objectName() == key) {
             m_settingsNav->setCurrentRow(i);
             break;
         }
@@ -805,19 +824,19 @@ void DialogBasicSettings::on_core_settings_clicked() {
     layout->addWidget(core_box_underlying_dns_l, ++line, 0);
     layout->addWidget(core_box_underlying_dns, line, 1);
     //
-    auto core_box_enable_clash_api_l = new QLabel("Enable Clash API");
+    auto core_box_enable_clash_api_l = new QLabel(tr("Enable Clash API"));
     core_box_enable_clash_api = new QCheckBox;
     core_box_enable_clash_api->setChecked(ProxorGui::dataStore->core_box_clash_api > 0);
     layout->addWidget(core_box_enable_clash_api_l, ++line, 0);
     layout->addWidget(core_box_enable_clash_api, line, 1);
     //
-    auto core_box_clash_api_l = new QLabel("Clash API Listen Port");
+    auto core_box_clash_api_l = new QLabel(tr("Clash API Listen Port"));
     core_box_clash_api = new MyLineEdit;
     core_box_clash_api->setText(Int2String(std::abs(ProxorGui::dataStore->core_box_clash_api)));
     layout->addWidget(core_box_clash_api_l, ++line, 0);
     layout->addWidget(core_box_clash_api, line, 1);
     //
-    auto core_box_clash_api_secret_l = new QLabel("Clash API Secret");
+    auto core_box_clash_api_secret_l = new QLabel(tr("Clash API Secret"));
     core_box_clash_api_secret = new MyLineEdit;
     core_box_clash_api_secret->setText(ProxorGui::dataStore->core_box_clash_api_secret);
     layout->addWidget(core_box_clash_api_secret_l, ++line, 0);

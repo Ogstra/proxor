@@ -1,4 +1,5 @@
 #include "LinuxSystemProxyPlan.hpp"
+#include <QCoreApplication>
 
 #include <QMutex>
 #include <QMutexLocker>
@@ -54,18 +55,18 @@ LinuxProxyPlan PlanLinuxProxySet(const LinuxDesktopInfo &desktop, const ProgramL
     const bool isKde = desktop.family == LinuxDesktopFamily::Kde;
     const bool isGnome = desktop.usesGnomeProxySettings;
     if (!isKde && !isGnome) {
-        plan.unsupportedReason = QStringLiteral("System proxy is unsupported on this Linux desktop: %1").arg(desktop.label);
+        plan.unsupportedReason = QCoreApplication::translate("LinuxSystemProxy", "System proxy is unsupported on this Linux desktop: %1").arg(desktop.label);
         return plan;
     }
     if (!hasHTTP && !hasSOCKS) {
-        plan.unsupportedReason = QStringLiteral("No proxy port to set");
+        plan.unsupportedReason = QCoreApplication::translate("LinuxSystemProxy", "No proxy port to set");
         return plan;
     }
     QString kdeTool;
     if (isKde) {
         kdeTool = FindKdeConfigTool(desktop, lookup);
         if (kdeTool.isEmpty()) {
-            plan.unsupportedReason = QStringLiteral("No KDE proxy configuration tool found: %1").arg(NoKdeToolReason());
+            plan.unsupportedReason = QCoreApplication::translate("LinuxSystemProxy", "No KDE proxy configuration tool found: %1").arg(NoKdeToolReason());
             return plan;
         }
     }

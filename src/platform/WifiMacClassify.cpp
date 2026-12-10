@@ -5,18 +5,21 @@
 namespace ProxorWifi {
 
 namespace {
-    QString T(const char *text) { return QCoreApplication::translate("WifiSsid", text); }
+    // Tr::tr rather than a helper taking a const char*, so lupdate finds every string.
+    struct Tr {
+        Q_DECLARE_TR_FUNCTIONS(WifiSsid)
+    };
     const char *const kSource = "CoreWLAN";
 } // namespace
 
 WifiReading ClassifyMacWifi(const MacWifiSnapshot &snapshot, bool permissionPossible, const QString &option3Reason) {
     const QString source = QString::fromLatin1(kSource);
-    if (!snapshot.hasInterface) return Unavailable(T("This Mac has no Wi-Fi interface."), source);
-    if (!snapshot.powerOn) return NotConnected(T("Wi-Fi is turned off."), source);
+    if (!snapshot.hasInterface) return Unavailable(Tr::tr("This Mac has no Wi-Fi interface."), source);
+    if (!snapshot.powerOn) return NotConnected(Tr::tr("Wi-Fi is turned off."), source);
     if (!snapshot.ssid.isEmpty()) return Connected(snapshot.ssid, source);
     if (snapshot.associated) {
         if (permissionPossible) {
-            return PermissionNeeded(T("macOS hides the Wi-Fi network name until Proxor is allowed to use Location "
+            return PermissionNeeded(Tr::tr("macOS hides the Wi-Fi network name until Proxor is allowed to use Location "
                                       "Services. Proxor does not use your location."),
                                     source);
         }

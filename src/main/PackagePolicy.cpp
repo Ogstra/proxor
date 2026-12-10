@@ -1,4 +1,5 @@
 #include "PackagePolicy.hpp"
+#include <QCoreApplication>
 
 PackageUpdateDecision DecidePackageUpdate(PackageMode mode) {
     // allowCheck is true for every channel: knowing a version exists is independent of
@@ -20,15 +21,15 @@ PackageUpdateDecision DecidePackageUpdate(PackageMode mode) {
             return {true, false, false, false, QStringLiteral("yay -S proxor")};
         case PackageMode::NativeUnknownManager:
             return {true, false, false, false,
-                    QStringLiteral("Update Proxor with the package manager that installed it.")};
+                    QCoreApplication::translate("PackagePolicy", "Update Proxor with the package manager that installed it.")};
         case PackageMode::Homebrew:
             // No trailing period: the dialog shows a string like this as a command with a Copy button.
             return {true, false, false, false, QStringLiteral("brew upgrade --cask proxor")};
         case PackageMode::MacApp:
             // No in-app self-update on macOS (ad-hoc signed, not notarized).
             return {true, false, false, false,
-                    QStringLiteral("Download %1 from the release page, quit Proxor, and replace Proxor.app "
-                                   "in your Applications folder with the one inside the zip.")};
+                    QCoreApplication::translate("PackagePolicy", "Download %1 from the release page, quit Proxor, and replace "
+                                                               "Proxor.app in your Applications folder with the one inside the zip.")};
         case PackageMode::AppImage:
             // The AppImage updates itself by replacing the file $APPIMAGE points at;
             // it never launches the archive-only ./updater.
@@ -51,10 +52,10 @@ QString UpdateGuidanceText(PackageMode mode, const QString &assetFileName) {
         }
         // No asset name to substitute: never let a literal "%1" reach the UI.
         if (mode == PackageMode::MacApp) {
-            return tmpl.arg(QStringLiteral("the macOS zip"));
+            return tmpl.arg(QCoreApplication::translate("PackagePolicy", "the macOS zip"));
         }
-        return QStringLiteral("Update Proxor with the package manager that installed it; "
-                               "the exact file name is on the release page.");
+        return QCoreApplication::translate("PackagePolicy", "Update Proxor with the package manager that installed it; "
+                                                               "the exact file name is on the release page.");
     }
     return tmpl;
 }
@@ -69,8 +70,8 @@ bool UpdateIncludesPrereleases(PackageMode mode, bool userSetting) {
 
 QString PrereleaseSettingNote(PackageMode mode) {
     if (mode == PackageMode::Homebrew || mode == PackageMode::MacApp) {
-        return QStringLiteral("Every Proxor release for macOS is published as a prerelease, "
-                              "so on macOS the update check always includes prereleases.");
+        return QCoreApplication::translate("PackagePolicy", "Every Proxor release for macOS is published as a prerelease, "
+                                                               "so on macOS the update check always includes prereleases.");
     }
     return {};
 }
@@ -84,29 +85,29 @@ FlatpakLifecycleDecision DecideFlatpakLifecycle(PackageMode mode, FlatpakLifecyc
 
 UpdaterLaunchDecision DecideUpdaterLaunch(const UpdaterLaunchProbe &probe) {
     if (!probe.updaterExists) {
-        return {false, QStringLiteral("The updater is not part of this installation.")};
+        return {false, QCoreApplication::translate("PackagePolicy", "The updater is not part of this installation.")};
     }
     if (!probe.updaterIsExecutable) {
-        return {false, QStringLiteral("The updater in this installation is not executable.")};
+        return {false, QCoreApplication::translate("PackagePolicy", "The updater in this installation is not executable.")};
     }
     if (!probe.installDirWritable) {
-        return {false, QStringLiteral("The installation directory is not writable.")};
+        return {false, QCoreApplication::translate("PackagePolicy", "The installation directory is not writable.")};
     }
     return {true, {}};
 }
 
 AppImageApplyDecision DecideAppImageApply(const AppImageApplyProbe &probe) {
     if (!probe.appImagePathKnown) {
-        return {false, QStringLiteral("The path of the running AppImage is not known, so it cannot be replaced.")};
+        return {false, QCoreApplication::translate("PackagePolicy", "The path of the running AppImage is not known, so it cannot be replaced.")};
     }
     if (!probe.stagedFileExists) {
-        return {false, QStringLiteral("The downloaded update is missing.")};
+        return {false, QCoreApplication::translate("PackagePolicy", "The downloaded update is missing.")};
     }
     if (!probe.targetDirWritable) {
-        return {false, QStringLiteral("The directory holding the AppImage is not writable.")};
+        return {false, QCoreApplication::translate("PackagePolicy", "The directory holding the AppImage is not writable.")};
     }
     if (!probe.targetFileWritable) {
-        return {false, QStringLiteral("The AppImage file is not writable.")};
+        return {false, QCoreApplication::translate("PackagePolicy", "The AppImage file is not writable.")};
     }
     return {true, {}};
 }

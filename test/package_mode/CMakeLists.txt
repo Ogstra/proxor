@@ -114,3 +114,11 @@ endif ()
 foreach (_proxor_fragment IN LISTS _proxor_fragments)
     include("${_proxor_fragment}")
 endforeach ()
+
+# UI language choice (Qt Core only): which shipped language a setting and the system's language list pick.
+add_executable(translations_test
+    translations_test.cpp
+    ${CMAKE_CURRENT_LIST_DIR}/../../src/main/Translations.cpp)
+target_include_directories(translations_test PRIVATE ${CMAKE_CURRENT_LIST_DIR}/../../src)
+target_link_libraries(translations_test PRIVATE Qt6::Core Qt6::Test)
+add_test(NAME translations_test COMMAND translations_test)

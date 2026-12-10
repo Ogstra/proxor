@@ -198,6 +198,7 @@ set(PROJECT_SOURCES
         src/main/PackageMode.cpp
         src/main/PackagePolicy.cpp
         src/main/ProxorGui_Utils.cpp
+        src/main/Translations.cpp
         src/main/HTTPRequestHelper.cpp
 
         3rdparty/base64.cpp
@@ -434,6 +435,73 @@ if (WIN32)
             ${PLATFORM_LIBRARIES}
             shell32
     )
+endif ()
+
+# Translations: translations/proxor_<lang>.ts compiled to .qm and embedded under :/i18n, where
+# ProxorI18n::Install() loads them. English is the source language and has no file. Refresh the
+# .ts files from the sources with:  cmake --build <build-dir> --target update_translations
+# Without Qt LinguistTools the app builds English-only.
+if (QT_VERSION_MAJOR EQUAL 6)
+    find_package(Qt6 QUIET COMPONENTS LinguistTools)
+endif ()
+if (Qt6LinguistTools_FOUND)
+    # Adding a language: list translations/proxor_<lang>.ts here (the update_translations target
+    # creates it) and add the language to ProxorI18n::AvailableLanguages().
+    set(PROXOR_TS_FILES
+            translations/proxor_ru.ts)
+    set(PROXOR_TRANSLATION_OPTIONS)
+    if (Qt6_VERSION VERSION_GREATER_EQUAL 6.7)
+        # The %n strings keep a separate n == 1 source string, so English needs no plurals file.
+        list(APPEND PROXOR_TRANSLATION_OPTIONS NO_GENERATE_PLURALS_TS_FILE)
+    endif ()
+    # The other platforms' sources too, so one set of .ts files covers every platform's strings.
+    file(GLOB PROXOR_TRANSLATION_EXTRA_SOURCES CONFIGURE_DEPENDS
+            src/sys/linux/*.cpp src/sys/windows/*.cpp src/sys/macos/*.cpp src/sys/macos/*.mm
+            src/sys/wifi/*.cpp src/sys/wifi/*.mm src/sys/camera/*.cpp src/ui/mac/*.mm
+            src/ui/dialog_scan_camera.cpp)
+    # Headers too: header-only helpers (src/sub/ImportedCustomConfig.hpp) are in no target's sources.
+    file(GLOB_RECURSE PROXOR_TRANSLATION_HEADERS CONFIGURE_DEPENDS src/*.h src/*.hpp)
+    list(APPEND PROXOR_TRANSLATION_EXTRA_SOURCES ${PROXOR_TRANSLATION_HEADERS})
+    qt_add_translations(${PROXOR_GUI_TARGET}
+            SOURCE_TARGETS ${PROXOR_GUI_TARGET}
+            SOURCES ${PROXOR_TRANSLATION_EXTRA_SOURCES}
+            TS_FILES ${PROXOR_TS_FILES}
+            RESOURCE_PREFIX /i18n
+            LUPDATE_OPTIONS -locations none -no-obsolete
+            LRELEASE_OPTIONS -nounfinished
+            ${PROXOR_TRANSLATION_OPTIONS})
+
+    # Qt's own catalog for each shipped language (standard buttons, file dialogs), embedded when the
+    # Qt installation has it; otherwise the app looks in the Qt installation at run time.
+    # PROXOR_QT_TRANSLATIONS_DIR points elsewhere when the Qt installation has no catalogs
+    # (Homebrew without qttranslations).
+    set(PROXOR_QT_TRANSLATIONS_DIR "" CACHE PATH "Folder with Qt's qtbase_<lang>.qm catalogs (default: the Qt installation's)")
+    set(_proxor_qt_translations "${PROXOR_QT_TRANSLATIONS_DIR}")
+    if (NOT _proxor_qt_translations AND TARGET Qt6::qmake)
+        get_target_property(_proxor_qmake Qt6::qmake IMPORTED_LOCATION)
+        if (_proxor_qmake)
+            execute_process(COMMAND "${_proxor_qmake}" -query QT_INSTALL_TRANSLATIONS
+                    OUTPUT_VARIABLE _proxor_qt_translations OUTPUT_STRIP_TRAILING_WHITESPACE ERROR_QUIET)
+        endif ()
+    endif ()
+    set(_proxor_qt_qm_files)
+    foreach (_ts IN LISTS PROXOR_TS_FILES)
+        string(REGEX REPLACE ".*proxor_(.*)\\.ts$" "\\1" _lang "${_ts}")
+        if (_proxor_qt_translations AND EXISTS "${_proxor_qt_translations}/qtbase_${_lang}.qm")
+            set(_dst "${CMAKE_CURRENT_BINARY_DIR}/qt_i18n/qtbase_${_lang}.qm")
+            configure_file("${_proxor_qt_translations}/qtbase_${_lang}.qm" "${_dst}" COPYONLY)
+            list(APPEND _proxor_qt_qm_files "${_dst}")
+        endif ()
+    endforeach ()
+    if (_proxor_qt_qm_files)
+        qt_add_resources(${PROXOR_GUI_TARGET} proxor_qt_translations
+                PREFIX /i18n
+                BASE "${CMAKE_CURRENT_BINARY_DIR}/qt_i18n"
+                FILES ${_proxor_qt_qm_files})
+    endif ()
+    message(STATUS "Translations: ${PROXOR_TS_FILES} (Qt catalogs embedded: ${_proxor_qt_qm_files})")
+else ()
+    message(STATUS "Translations: off (Qt LinguistTools not found), English only")
 endif ()
 
 if (QT_VERSION_MAJOR EQUAL 6)

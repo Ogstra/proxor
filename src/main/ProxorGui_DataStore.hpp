@@ -109,7 +109,8 @@ namespace ProxorGui {
         int mux_concurrency = 8;
         bool mux_default_on = false;
         QString theme = "System";
-        int language = 0;
+        int language = 0; // legacy, unused
+        QString ui_language = ""; // "" = follow the system, otherwise a ProxorI18n code ("en", "ru", ...)
         QString mw_size = "";
         bool check_include_pre = false;
         QString system_proxy_format = "";

@@ -1972,7 +1972,7 @@ void MainWindow::show_group(int gid) {
 
     auto group = ProxorGui::profileManager->GetGroup(gid);
     if (group == nullptr) {
-        MessageBoxWarning(tr("Error"), QStringLiteral("No such group: %1").arg(gid));
+        MessageBoxWarning(tr("Error"), tr("No such group: %1").arg(gid));
         ProxorGui::dataStore->refreshing_group = false;
         return;
     }
@@ -2158,19 +2158,19 @@ void MainWindow::on_menu_manage_groups_triggered() {
 }
 
 void MainWindow::on_menu_routing_settings_triggered() {
-    openSettings(tr("Routing"));
+    openSettings(QStringLiteral("Routing"));
 }
 
 void MainWindow::on_menu_vpn_settings_triggered() {
-    openSettings(tr("Tun"));
+    openSettings(QStringLiteral("Tun"));
 }
 
 void MainWindow::on_menu_ssid_settings_triggered() {
-    openSettings(tr("On-Demand"));
+    openSettings(QStringLiteral("On-Demand"));
 }
 
 void MainWindow::on_menu_hotkey_settings_triggered() {
-    openSettings(tr("Hotkeys"));
+    openSettings(QStringLiteral("Hotkeys"));
 }
 
 void MainWindow::on_menu_about_triggered() {

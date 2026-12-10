@@ -1,4 +1,5 @@
 #include "sys/camera/QtCameraCapture.h"
+#include <QCoreApplication>
 
 #include <QCamera>
 #include <QDateTime>
@@ -17,7 +18,7 @@ void CameraCapture::start() {
     if (camera) return;
     const auto device = QMediaDevices::defaultVideoInput();
     if (device.isNull()) {
-        emit failed(QStringLiteral("No camera found"));
+        emit failed(QCoreApplication::translate("Camera", "No camera found"));
         return;
     }
     camera = new QCamera(device, this);

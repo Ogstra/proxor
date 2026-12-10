@@ -6,7 +6,10 @@ namespace ProxorPlatform {
 
 namespace {
 
-QString T(const char *text) { return QCoreApplication::translate("PlatformCapabilities", text); }
+// Tr::tr rather than a helper taking a const char*, so lupdate finds every string.
+struct Tr {
+    Q_DECLARE_TR_FUNCTIONS(PlatformCapabilities)
+};
 
 CapabilityStatus Make(Support support, const QString &reason) { return CapabilityStatus{support, reason}; }
 CapabilityStatus Unsupported(const QString &reason) { return Make(Support::Unsupported, reason); }
@@ -14,8 +17,8 @@ CapabilityStatus Degraded(const QString &reason) { return Make(Support::Degraded
 
 bool IsLinuxFlatpak(const PlatformEnvironment &env) { return env.os == HostOs::Linux && IsFlatpak(env.packageMode); }
 
-QString NoQrReader() { return T("This build of Proxor has no QR code reader."); }
-QString FlatpakTun() { return T("Tun Mode is not available in the Flatpak sandbox. These settings apply to the native packages and the AppImage."); }
+QString NoQrReader() { return Tr::tr("This build of Proxor has no QR code reader."); }
+QString FlatpakTun() { return Tr::tr("Tun Mode is not available in the Flatpak sandbox. These settings apply to the native packages and the AppImage."); }
 
 // Linux backend choice shared by hotkeys and screen capture: the desktop portal where it is offered;
 // the Flatpak and Wayland have no native fallback; XWayland/unknown sessions fall back to the native path.
@@ -36,31 +39,31 @@ Backend LinuxBackend(const PlatformEnvironment &env, uint portalVersion) {
 }
 
 CapabilityStatus QueryHotkeys(const PlatformEnvironment &env) {
-    if (!env.hotkeyBackendBuilt) return Unsupported(T("This build of Proxor has no global hotkey support."));
+    if (!env.hotkeyBackendBuilt) return Unsupported(Tr::tr("This build of Proxor has no global hotkey support."));
     switch (env.os) {
         case HostOs::Windows:
         case HostOs::MacOS:
             return {};
         case HostOs::Other:
-            return Unsupported(T("Global hotkeys are not available on this platform."));
+            return Unsupported(Tr::tr("Global hotkeys are not available on this platform."));
         case HostOs::Linux:
             break;
     }
     switch (SelectHotkeyBackend(env)) {
         case HotkeyBackend::Portal:
-            return Degraded(T("Your desktop manages these hotkeys: it asks you to confirm them the first time and may assign different keys. Change them later in the desktop's keyboard shortcut settings."));
+            return Degraded(Tr::tr("Your desktop manages these hotkeys: it asks you to confirm them the first time and may assign different keys. Change them later in the desktop's keyboard shortcut settings."));
         case HotkeyBackend::None:
             if (IsFlatpak(env.packageMode))
-                return Unsupported(T("Global hotkeys need the desktop's GlobalShortcuts portal (KDE Plasma 5.27 or later, GNOME 48 or later), which this desktop does not offer. The Flatpak cannot grab keys by itself."));
-            return Unsupported(T("Global hotkeys in a Wayland session need the desktop's GlobalShortcuts portal (KDE Plasma 5.27 or later, GNOME 48 or later), which this desktop does not offer."));
+                return Unsupported(Tr::tr("Global hotkeys need the desktop's GlobalShortcuts portal (KDE Plasma 5.27 or later, GNOME 48 or later), which this desktop does not offer. The Flatpak cannot grab keys by itself."));
+            return Unsupported(Tr::tr("Global hotkeys in a Wayland session need the desktop's GlobalShortcuts portal (KDE Plasma 5.27 or later, GNOME 48 or later), which this desktop does not offer."));
         case HotkeyBackend::Native:
             break;
     }
     switch (env.session) {
         case DisplaySession::XWayland:
-            return Degraded(T("Proxor runs through XWayland here, so hotkeys may work only while a Proxor window has focus."));
+            return Degraded(Tr::tr("Proxor runs through XWayland here, so hotkeys may work only while a Proxor window has focus."));
         case DisplaySession::Unknown:
-            return Degraded(T("Proxor cannot tell whether this session allows global hotkeys."));
+            return Degraded(Tr::tr("Proxor cannot tell whether this session allows global hotkeys."));
         default:
             break;
     }
@@ -74,9 +77,9 @@ CapabilityStatus QueryScreenCapture(const PlatformEnvironment &env) {
             return {};
         case HostOs::MacOS:
             return Make(Support::NeedsPermission,
-                        T("Scanning the screen needs the Screen Recording permission (System Settings > Privacy & Security > Screen & System Audio Recording). Without it only the wallpaper is captured. Adding a QR code from an image file or the clipboard needs no permission."));
+                        Tr::tr("Scanning the screen needs the Screen Recording permission (System Settings > Privacy & Security > Screen & System Audio Recording). Without it only the wallpaper is captured. Adding a QR code from an image file or the clipboard needs no permission."));
         case HostOs::Other:
-            return Unsupported(T("Screen capture is not available on this platform. Add the QR code from an image file or the clipboard instead."));
+            return Unsupported(Tr::tr("Screen capture is not available on this platform. Add the QR code from an image file or the clipboard instead."));
         case HostOs::Linux:
             break;
     }
@@ -84,15 +87,15 @@ CapabilityStatus QueryScreenCapture(const PlatformEnvironment &env) {
         case ScreenCaptureBackend::Portal:
             return {};
         case ScreenCaptureBackend::None:
-            return Unsupported(T("Screen capture needs the desktop's Screenshot portal, which this desktop does not offer. Add the QR code from an image file or the clipboard instead."));
+            return Unsupported(Tr::tr("Screen capture needs the desktop's Screenshot portal, which this desktop does not offer. Add the QR code from an image file or the clipboard instead."));
         case ScreenCaptureBackend::Native:
             break;
     }
     switch (env.session) {
         case DisplaySession::XWayland:
-            return Degraded(T("Proxor runs through XWayland here and can capture only X11 windows. If the code is not found, add it from an image file or the clipboard."));
+            return Degraded(Tr::tr("Proxor runs through XWayland here and can capture only X11 windows. If the code is not found, add it from an image file or the clipboard."));
         case DisplaySession::Unknown:
-            return Degraded(T("Proxor cannot tell whether this session allows screen capture. If the code is not found, add it from an image file or the clipboard."));
+            return Degraded(Tr::tr("Proxor cannot tell whether this session allows screen capture. If the code is not found, add it from an image file or the clipboard."));
         default:
             break;
     }
@@ -101,14 +104,14 @@ CapabilityStatus QueryScreenCapture(const PlatformEnvironment &env) {
 
 CapabilityStatus QueryIcmp(const PlatformEnvironment &env) {
     if (env.os == HostOs::Windows || env.os == HostOs::MacOS) return {};
-    return Degraded(T("ICMP ping needs unprivileged ICMP sockets, which Linux allows only when net.ipv4.ping_group_range includes your group. Otherwise Proxor measures latency with TCP ping and says so in the log."));
+    return Degraded(Tr::tr("ICMP ping needs unprivileged ICMP sockets, which Linux allows only when net.ipv4.ping_group_range includes your group. Otherwise Proxor measures latency with TCP ping and says so in the log."));
 }
 
 CapabilityStatus QueryAutoStart(const PlatformEnvironment &env) {
     if (env.os == HostOs::MacOS) return {}; // phase 53: user LaunchAgent / SMAppService; runtime state is shown by Settings
     if (IsLinuxFlatpak(env)) {
         if (env.backgroundPortal >= 1) return {};
-        return Unsupported(T("Start with system in the Flatpak needs the desktop's Background portal, which this desktop does not offer. Add Proxor to your desktop's autostart settings instead."));
+        return Unsupported(Tr::tr("Start with system in the Flatpak needs the desktop's Background portal, which this desktop does not offer. Add Proxor to your desktop's autostart settings instead."));
     }
     // Native Linux packages are Supported here: native packages start through the /usr/bin/proxor wrapper (52-02).
     return {};
@@ -129,7 +132,7 @@ CapabilityStatus QuerySsid(const PlatformEnvironment &env) {
         case HostOs::Other:
             break;
     }
-    return Unsupported(T("Wi-Fi network detection is not available on this platform, so On-Demand rules and \"Skip on SSIDs\" never trigger. Your settings are kept."));
+    return Unsupported(Tr::tr("Wi-Fi network detection is not available on this platform, so On-Demand rules and \"Skip on SSIDs\" never trigger. Your settings are kept."));
 }
 
 CapabilityStatus QuerySystemTray(const PlatformEnvironment &env) {
@@ -138,16 +141,16 @@ CapabilityStatus QuerySystemTray(const PlatformEnvironment &env) {
         case HostOs::MacOS:
             return {};
         case HostOs::Other:
-            return Unsupported(T("This platform has no system tray support."));
+            return Unsupported(Tr::tr("This platform has no system tray support."));
         case HostOs::Linux:
             break;
     }
     if (env.trayAvailable) return {};
     if (IsFlatpak(env.packageMode))
-        return Unsupported(T("The Flatpak cannot reach a system tray on this desktop. Proxor keeps its window open (minimized) instead of hiding it. On GNOME, install the \"AppIndicator and KStatusNotifierItem Support\" extension."));
+        return Unsupported(Tr::tr("The Flatpak cannot reach a system tray on this desktop. Proxor keeps its window open (minimized) instead of hiding it. On GNOME, install the \"AppIndicator and KStatusNotifierItem Support\" extension."));
     if (env.desktop == LinuxDesktopFamily::Gnome)
-        return Unsupported(T("GNOME shows tray icons only with the \"AppIndicator and KStatusNotifierItem Support\" extension. Without a tray Proxor keeps its window open (minimized) instead of hiding it."));
-    return Unsupported(T("This desktop has no system tray. Proxor keeps its window open (minimized) instead of hiding it."));
+        return Unsupported(Tr::tr("GNOME shows tray icons only with the \"AppIndicator and KStatusNotifierItem Support\" extension. Without a tray Proxor keeps its window open (minimized) instead of hiding it."));
+    return Unsupported(Tr::tr("This desktop has no system tray. Proxor keeps its window open (minimized) instead of hiding it."));
 }
 
 QString DesktopName(LinuxDesktopFamily family) {
@@ -203,14 +206,14 @@ CapabilityStatus QueryCapability(Capability capability, const PlatformEnvironmen
             if (IsLinuxFlatpak(env)) return Unsupported(FlatpakTun());
             return {};
         case Capability::TunStrictRoute:
-            if (env.os == HostOs::MacOS) return Unsupported(T("Strict route has no effect on macOS: Tun runs in the Proxor service."));
+            if (env.os == HostOs::MacOS) return Unsupported(Tr::tr("Strict route has no effect on macOS: Tun runs in the Proxor service."));
             if (IsLinuxFlatpak(env)) return Unsupported(FlatpakTun());
             return {};
         case Capability::TunSingleCore:
-            if (env.os == HostOs::MacOS) return Unsupported(T("On macOS Tun always runs in the Proxor service."));
+            if (env.os == HostOs::MacOS) return Unsupported(Tr::tr("On macOS Tun always runs in the Proxor service."));
             if (IsLinuxFlatpak(env)) return Unsupported(FlatpakTun());
             if (env.os == HostOs::Linux && env.packageMode == PackageMode::AppImage)
-                return Unsupported(T("The AppImage always runs Tun as a separate privileged process; single-core Tun needs a native package."));
+                return Unsupported(Tr::tr("The AppImage always runs Tun as a separate privileged process; single-core Tun needs a native package."));
             return {};
         case Capability::SystemTray:
             return QuerySystemTray(env);
