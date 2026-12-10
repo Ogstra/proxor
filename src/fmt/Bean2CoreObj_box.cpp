@@ -94,6 +94,15 @@ namespace ProxorGui_fmt {
         }
 
         stream->BuildStreamSettingsSingBox(&outbound);
+        // sing-box's SOCKS outbound has no TLS and neither SOCKS nor HTTP takes a V2Ray transport. Left in,
+        // the core rejects the whole config with "unknown field"; say what is wrong instead.
+        const bool isHttp = socks_http_type == type_HTTP;
+        if (outbound.contains("transport")) {
+            result.error = QObject::tr("%1 profiles cannot use the %2 transport. Set the transport to TCP.")
+                               .arg(isHttp ? "HTTP" : "SOCKS", stream->network);
+        } else if (!isHttp && outbound.contains("tls")) {
+            result.error = QObject::tr("SOCKS over TLS is not supported. Turn TLS off for this profile.");
+        }
         result.outbound = outbound;
         return result;
     }
