@@ -548,7 +548,10 @@ namespace ProxorGui_sub {
                 auto type = Node2QString(proxy["type"]).toLower();
                 auto type_clash = type;
 
-                if (type == "ss" || type == "ssr") type = "shadowsocks";
+                // ShadowsocksR is not in sing-box: importing it as Shadowsocks left a profile with no method
+                // or password that could never connect.
+                if (type == "ssr") continue;
+                if (type == "ss") type = "shadowsocks";
                 if (type == "socks5") type = "socks";
 
                 auto ent = ProxorGui::ProfileManager::NewProxyEntity(type);
