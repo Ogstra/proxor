@@ -75,7 +75,7 @@ namespace ProxorGui_fmt {
         if (!sni1.isEmpty()) stream->sni = sni1;
         if (!sni2.isEmpty()) stream->sni = sni2;
         stream->alpn = GetQueryValue(query, "alpn");
-        if (IsQueryFlagOn(query.queryItemValue("allowInsecure"))) stream->allow_insecure = true;
+        if (IsQueryFlagOn(query.queryItemValue("allowInsecure", QUrl::FullyDecoded))) stream->allow_insecure = true;
         stream->reality_pbk = GetQueryValue(query, "pbk", "");
         stream->reality_sid = GetQueryValue(query, "sid", "");
         stream->reality_spx = GetQueryValue(query, "spx", "");
@@ -214,7 +214,7 @@ namespace ProxorGui_fmt {
             auto sni2 = GetQueryValue(query, "peer");
             if (!sni1.isEmpty()) stream->sni = sni1;
             if (!sni2.isEmpty()) stream->sni = sni2;
-            if (IsQueryFlagOn(query.queryItemValue("allowInsecure"))) stream->allow_insecure = true;
+            if (IsQueryFlagOn(query.queryItemValue("allowInsecure", QUrl::FullyDecoded))) stream->allow_insecure = true;
             stream->reality_pbk = GetQueryValue(query, "pbk", "");
             stream->reality_sid = GetQueryValue(query, "sid", "");
             stream->reality_spx = GetQueryValue(query, "spx", "");
@@ -267,7 +267,7 @@ namespace ProxorGui_fmt {
 
     bool QUICBean::TryParseLink(const QString &link) {
         auto url = ParseUrlWithUnicodeFragment(link);
-        auto query = QUrlQuery(url.query());
+        auto query = GetQuery(url);
         // The Hysteria2 URI makes the port optional (443); the TUIC one is read the same way.
         if (url.host().isEmpty()) return false;
 
@@ -282,19 +282,19 @@ namespace ProxorGui_fmt {
             uuid = url.userName();
             password = url.password();
 
-            congestionControl = query.queryItemValue("congestion_control");
-            alpn = query.queryItemValue("alpn");
-            sni = query.queryItemValue("sni");
-            udpRelayMode = query.queryItemValue("udp_relay_mode");
-            allowInsecure = IsQueryFlagOn(query.queryItemValue("allow_insecure"));
-            disableSni = query.queryItemValue("disable_sni") == "1";
+            congestionControl = query.queryItemValue("congestion_control", QUrl::FullyDecoded);
+            alpn = query.queryItemValue("alpn", QUrl::FullyDecoded);
+            sni = query.queryItemValue("sni", QUrl::FullyDecoded);
+            udpRelayMode = query.queryItemValue("udp_relay_mode", QUrl::FullyDecoded);
+            allowInsecure = IsQueryFlagOn(query.queryItemValue("allow_insecure", QUrl::FullyDecoded));
+            disableSni = query.queryItemValue("disable_sni", QUrl::FullyDecoded) == "1";
         } else if (QStringList{"hy2", "hysteria2"}.contains(url.scheme())) {
             name = DecodePercentEncodedText(url.fragment(QUrl::FullyDecoded));
             serverAddress = url.host();
             serverPort = url.port(443);
-            hopPort = query.queryItemValue("mport");
-            obfsPassword = query.queryItemValue("obfs-password");
-            allowInsecure = IsQueryFlagOn(query.queryItemValue("insecure"));
+            hopPort = query.queryItemValue("mport", QUrl::FullyDecoded);
+            obfsPassword = query.queryItemValue("obfs-password", QUrl::FullyDecoded);
+            allowInsecure = IsQueryFlagOn(query.queryItemValue("insecure", QUrl::FullyDecoded));
 
             if (url.password().isEmpty()) {
                 password = url.userName();
@@ -302,7 +302,7 @@ namespace ProxorGui_fmt {
                 password = url.userName() + ":" + url.password();
             }
 
-            sni = query.queryItemValue("sni");
+            sni = query.queryItemValue("sni", QUrl::FullyDecoded);
         }
 
         return true;
