@@ -173,7 +173,9 @@ namespace ProxorGui {
         address = address.trimmed();
 
         if (!tag.isEmpty()) dnsServer["tag"] = tag;
-        if (!strategy.isEmpty()) dnsServer["strategy"] = strategy;
+        // A typed DNS server has no strategy field (sing-box rejects the whole config); the strategy is
+        // set on the DNS rules that pick this server, see BuildConfigSingBox.
+        Q_UNUSED(strategy)
 
         if (address.compare("local", Qt::CaseInsensitive) == 0) {
             dnsServer["type"] = "local";
@@ -823,6 +825,24 @@ namespace ProxorGui {
                 {"query_type", QJsonArray{1, 28}},
                 {"server", "dns-fake"},
             };
+        }
+
+        // Per-server strategies (Remote/Direct DNS "strategy") live on the rules that pick the server, and
+        // the first server, which answers every query no rule matched, gives the global default.
+        const QMap<QString, QString> serverStrategy{
+            {"dns-remote", dataStore->routing->remote_dns_strategy.trimmed()},
+            {"dns-direct", dataStore->routing->direct_dns_strategy.trimmed()},
+        };
+        for (auto &&value: dnsRules) {
+            auto rule = value.toObject();
+            const auto strategy = serverStrategy.value(rule.value("server").toString());
+            if (strategy.isEmpty()) continue;
+            rule["strategy"] = strategy;
+            value = rule;
+        }
+        if (!dnsServers.isEmpty()) {
+            const auto finalStrategy = serverStrategy.value(dnsServers.first().toObject().value("tag").toString());
+            if (!finalStrategy.isEmpty()) dns["strategy"] = finalStrategy;
         }
 
         dns["servers"] = dnsServers;
