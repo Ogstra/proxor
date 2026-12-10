@@ -22,9 +22,10 @@ namespace {
 
 using DoneFn = std::function<void(MacAdminScriptResult)>;
 
-QString tr(const char *text) {
-    return QCoreApplication::translate("MacHelperInstaller", text);
-}
+// Tr::tr rather than a helper taking a const char*, so lupdate finds every string.
+struct Tr {
+    Q_DECLARE_TR_FUNCTIONS(MacHelperInstaller)
+};
 
 // One installer dialog/install at a time, for every caller (UI thread only).
 bool g_installInProgress = false;
@@ -35,14 +36,14 @@ constexpr int kReadyPollAttempts = 20; // 10 s
 QString explanation(const QString &feature, MacHelperEnableAction action) {
     switch (action) {
     case MacHelperEnableAction::AskUpdate:
-        return tr("%1 needs an updated Proxor service. Install it now?").arg(feature);
+        return Tr::tr("%1 needs an updated Proxor service. Install it now?").arg(feature);
     case MacHelperEnableAction::AskReinstall:
-        return tr("%1 needs the Proxor service to be reinstalled. Install it now?").arg(feature);
+        return Tr::tr("%1 needs the Proxor service to be reinstalled. Install it now?").arg(feature);
     case MacHelperEnableAction::AskInstall:
     case MacHelperEnableAction::Proceed:
         break;
     }
-    return tr("%1 needs the Proxor service. Install it now?").arg(feature);
+    return Tr::tr("%1 needs the Proxor service. Install it now?").arg(feature);
 }
 
 QString sha256Hex(const QString &path) {
@@ -62,7 +63,7 @@ void runAdminScript(const QString &script, const QStringList &args, DoneFn done,
                          const QString err = QString::fromUtf8(proc->readAllStandardError());
                          proc->deleteLater();
                          if (status == QProcess::CrashExit) {
-                             done({MacAdminScriptOutcome::Failed, tr("the administrator prompt ended unexpectedly")});
+                             done({MacAdminScriptOutcome::Failed, Tr::tr("the administrator prompt ended unexpectedly")});
                              return;
                          }
                          done(ClassifyMacAdminScriptResult(exitCode, err));
@@ -70,7 +71,7 @@ void runAdminScript(const QString &script, const QStringList &args, DoneFn done,
     QObject::connect(proc, &QProcess::errorOccurred, qApp, [proc, done](QProcess::ProcessError error) {
         if (error != QProcess::FailedToStart) return; // every other error is followed by finished()
         proc->deleteLater();
-        done({MacAdminScriptOutcome::Failed, tr("could not start the administrator prompt")});
+        done({MacAdminScriptOutcome::Failed, Tr::tr("could not start the administrator prompt")});
     });
     proc->start(QStringLiteral("/usr/bin/osascript"),
                 {QStringLiteral("-e"), MacAdminAppleScript(QStringLiteral("/bin/sh"), QStringList{script} + args, prompt)});
@@ -102,7 +103,7 @@ void waitUntilReady(DoneFn done) {
             timer->stop();
             timer->deleteLater();
             done({MacAdminScriptOutcome::Failed,
-                  tr("the service was installed but does not answer; check Login Items & Extensions")});
+                  Tr::tr("the service was installed but does not answer; check Login Items & Extensions")});
         }
     });
     timer->start(kReadyPollIntervalMs);
@@ -114,12 +115,12 @@ void startInstall(DoneFn done) {
     const QString app =
         QDir(QCoreApplication::applicationDirPath() + QStringLiteral("/../..")).canonicalPath();
     if (script.isEmpty() || src.isEmpty() || app.isEmpty()) {
-        done({MacAdminScriptOutcome::Failed, tr("installer script not found in the app bundle")});
+        done({MacAdminScriptOutcome::Failed, Tr::tr("installer script not found in the app bundle")});
         return;
     }
     const QString sha = sha256Hex(src);
     if (sha.isEmpty()) {
-        done({MacAdminScriptOutcome::Failed, tr("could not read the Proxor core to install")});
+        done({MacAdminScriptOutcome::Failed, Tr::tr("could not read the Proxor core to install")});
         return;
     }
     const QString uid = QString::number(::getuid());
@@ -129,7 +130,7 @@ void startInstall(DoneFn done) {
             return;
         }
         waitUntilReady(done);
-    }, tr("Proxor needs administrator rights to install the Proxor service, which turns Tun and System Proxy on and off."));
+    }, Tr::tr("Proxor needs administrator rights to install the Proxor service, which turns Tun and System Proxy on and off."));
 }
 
 } // namespace
@@ -157,7 +158,7 @@ void MacHelperInstaller::ConfirmAndInstall(QWidget *parent, const QString &featu
         startInstall(finish);
         return;
     }
-    auto *box = new QMessageBox(QMessageBox::Question, tr("Proxor service"), explanation(feature, action),
+    auto *box = new QMessageBox(QMessageBox::Question, Tr::tr("Proxor service"), explanation(feature, action),
                                 QMessageBox::Yes | QMessageBox::No, parent);
     box->setDefaultButton(QMessageBox::Yes);
     box->setAttribute(Qt::WA_DeleteOnClose);
@@ -181,7 +182,7 @@ void MacHelperInstaller::Uninstall(QWidget *parent, std::function<void(MacAdminS
     auto viaScript = [done] {
         const QString script = BundledScriptPath(QStringLiteral("helper-uninstall.sh"));
         if (script.isEmpty()) {
-            done({MacAdminScriptOutcome::Failed, tr("uninstaller script not found in the app bundle")});
+            done({MacAdminScriptOutcome::Failed, Tr::tr("uninstaller script not found in the app bundle")});
             return;
         }
         runAdminScript(script, {}, [done](MacAdminScriptResult result) {

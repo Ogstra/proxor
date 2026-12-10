@@ -1,6 +1,7 @@
 #include "Database.hpp"
 
 #include "fmt/includes.h"
+#include "sys/LogFile.hpp"
 
 #include <QColor>
 #include <QGuiApplication>
@@ -11,6 +12,7 @@
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QMessageBox>
 
 #include <algorithm>
 
@@ -106,6 +108,23 @@ namespace ProxorGui {
         return result;
     }
 
+    template <typename F>
+    bool ProfileManager::DbWrite(const char *what, F &&write) {
+        if (m_db == nullptr) return false;
+        if (m_dbStrict) {
+            write();
+            return true;
+        }
+        try {
+            write();
+            return true;
+        } catch (const std::exception &e) {
+            ProxorGui_log::Write(ProxorGui_log::Level::Error,
+                                 QStringLiteral("Profiles database: could not %1: %2").arg(QString::fromUtf8(what), QString::fromUtf8(e.what())));
+            return false;
+        }
+    }
+
     void ProfileManager::InitSchema() {
         if (m_db == nullptr) return;
 
@@ -137,12 +156,14 @@ namespace ProxorGui {
 
         const auto blob = it->second->ToJsonBytes();
         const auto changed = it->second->last_save_content != blob;
-        it->second->last_save_content = blob;
-
-        SQLite::Statement stmt(*m_db, "INSERT OR REPLACE INTO profiles (id, data) VALUES (?, ?)");
-        stmt.bind(1, id);
-        stmt.bind(2, blob.toStdString());
-        stmt.exec();
+        const bool written = DbWrite("save a profile", [&] {
+            SQLite::Statement stmt(*m_db, "INSERT OR REPLACE INTO profiles (id, data) VALUES (?, ?)");
+            stmt.bind(1, id);
+            stmt.bind(2, blob.toStdString());
+            stmt.exec();
+        });
+        if (!written) return false;
+        it->second->last_save_content = blob; // only once stored, so the next save retries
 
         return changed;
     }
@@ -155,12 +176,14 @@ namespace ProxorGui {
 
         const auto blob = it->second->ToJsonBytes();
         const auto changed = it->second->last_save_content != blob;
+        const bool written = DbWrite("save a group", [&] {
+            SQLite::Statement stmt(*m_db, "INSERT OR REPLACE INTO groups (id, data) VALUES (?, ?)");
+            stmt.bind(1, id);
+            stmt.bind(2, blob.toStdString());
+            stmt.exec();
+        });
+        if (!written) return false;
         it->second->last_save_content = blob;
-
-        SQLite::Statement stmt(*m_db, "INSERT OR REPLACE INTO groups (id, data) VALUES (?, ?)");
-        stmt.bind(1, id);
-        stmt.bind(2, blob.toStdString());
-        stmt.exec();
 
         return changed;
     }
@@ -168,17 +191,21 @@ namespace ProxorGui {
     void ProfileManager::DeleteProfileFromDb(int id) {
         if (m_db == nullptr) return;
 
-        SQLite::Statement stmt(*m_db, "DELETE FROM profiles WHERE id = ?");
-        stmt.bind(1, id);
-        stmt.exec();
+        DbWrite("delete a profile", [&] {
+            SQLite::Statement stmt(*m_db, "DELETE FROM profiles WHERE id = ?");
+            stmt.bind(1, id);
+            stmt.exec();
+        });
     }
 
     void ProfileManager::DeleteGroupFromDb(int id) {
         if (m_db == nullptr) return;
 
-        SQLite::Statement stmt(*m_db, "DELETE FROM groups WHERE id = ?");
-        stmt.bind(1, id);
-        stmt.exec();
+        DbWrite("delete a group", [&] {
+            SQLite::Statement stmt(*m_db, "DELETE FROM groups WHERE id = ?");
+            stmt.bind(1, id);
+            stmt.exec();
+        });
     }
 
     void ProfileManager::SaveGroupsTabOrder() {
@@ -189,10 +216,12 @@ namespace ProxorGui {
             arr.append(id);
         }
 
-        SQLite::Statement stmt(*m_db, "INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)");
-        stmt.bind(1, kGroupsTabOrderKey.toStdString());
-        stmt.bind(2, QString::fromUtf8(QJsonDocument(arr).toJson(QJsonDocument::Compact)).toStdString());
-        stmt.exec();
+        DbWrite("save the group tab order", [&] {
+            SQLite::Statement stmt(*m_db, "INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)");
+            stmt.bind(1, kGroupsTabOrderKey.toStdString());
+            stmt.bind(2, QString::fromUtf8(QJsonDocument(arr).toJson(QJsonDocument::Compact)).toStdString());
+            stmt.exec();
+        });
     }
 
     void ProfileManager::RebuildGroupProfileIndex() {
@@ -379,17 +408,31 @@ namespace ProxorGui {
                              || !filterIntJsonFile(QStringLiteral("groups")).isEmpty()
                              || QFile::exists(kProfileManagerJson);
 
-        if (dbExists) {
+        try {
             m_db = std::make_unique<SQLite::Database>(kDatabaseFile.toStdString(), SQLite::OPEN_READWRITE | SQLite::OPEN_CREATE);
+            // Another Proxor (-many) or a backup tool holding the file briefly must not fail a write at once.
+            m_db->setBusyTimeout(5000);
             InitSchema();
-            LoadFromSqlite();
-        } else {
-            m_db = std::make_unique<SQLite::Database>(kDatabaseFile.toStdString(), SQLite::OPEN_READWRITE | SQLite::OPEN_CREATE);
-            InitSchema();
-            if (jsonExists) {
-                MigrateFromJson();
+            if (!dbExists && jsonExists) {
+                m_dbStrict = true;
+                MigrateFromJson(); // rolls back on failure; the JSON files are only renamed after the commit
+                m_dbStrict = false;
             }
             LoadFromSqlite();
+        } catch (const std::exception &e) {
+            m_dbStrict = false;
+            m_db.reset();
+            profiles = {};
+            groups = {};
+            profilesIdOrder = {};
+            groupsIdOrder = {};
+            groupsTabOrder = {};
+            groupProfileIds = {};
+            const auto detail = QString::fromUtf8(e.what());
+            ProxorGui_log::Write(ProxorGui_log::Level::Error, QStringLiteral("Profiles database: could not open %1: %2").arg(QDir(kDatabaseFile).absolutePath(), detail));
+            QMessageBox::critical(nullptr, QStringLiteral("Proxor"),
+                                  QObject::tr("The profiles database %1 could not be opened: %2\n\nProxor starts without your profiles and saves no changes to them. Close other copies of Proxor, check that the folder is writable, then restart.")
+                                      .arg(QDir(kDatabaseFile).absolutePath(), detail));
         }
 
         if (groups.empty()) {
@@ -402,7 +445,10 @@ namespace ProxorGui {
             dataStore->current_group = groupsTabOrder.first();
         }
 
-        if (dataStore->flag_reorder) {
+        if (dataStore->flag_reorder && m_db != nullptr) {
+            const int oldCurrentGroup = dataStore->current_group;
+            const int oldStartedId = dataStore->started_id;
+            const int oldRememberId = dataStore->remember_id;
             std::map<int, int> gidOld2New;
             std::map<int, int> pidOld2New;
             std::map<int, std::shared_ptr<ProxyEntity>> newProfiles;
@@ -460,27 +506,43 @@ namespace ProxorGui {
                 dataStore->remember_id = pidOld2New[dataStore->remember_id];
             }
 
-            SQLite::Transaction tx(*m_db);
-            m_db->exec("DELETE FROM profiles");
-            m_db->exec("DELETE FROM groups");
+            try {
+                m_dbStrict = true;
+                SQLite::Transaction tx(*m_db);
+                m_db->exec("DELETE FROM profiles");
+                m_db->exec("DELETE FROM groups");
 
-            profiles = newProfiles;
-            groups = newGroups;
-            profilesIdOrder = newProfilesIdOrder;
-            groupsIdOrder = newGroupsIdOrder;
-            groupsTabOrder = newGroupsIdOrder;
-            RebuildGroupProfileIndex();
+                profiles = newProfiles;
+                groups = newGroups;
+                profilesIdOrder = newProfilesIdOrder;
+                groupsIdOrder = newGroupsIdOrder;
+                groupsTabOrder = newGroupsIdOrder;
+                RebuildGroupProfileIndex();
 
-            for (const auto &[id, group]: groups) {
-                WireGroupCallbacks(group);
-                SaveGroupToDb(id);
+                for (const auto &[id, group]: groups) {
+                    WireGroupCallbacks(group);
+                    SaveGroupToDb(id);
+                }
+                for (const auto &[id, profile]: profiles) {
+                    WireEntityCallbacks(profile);
+                    SaveProfileToDb(id);
+                }
+                SaveGroupsTabOrder();
+                tx.commit();
+                m_dbStrict = false;
+            } catch (const std::exception &e) {
+                // The transaction rolled back: the database still has the old ids, so reload it as it is.
+                m_dbStrict = false;
+                dataStore->current_group = oldCurrentGroup;
+                dataStore->started_id = oldStartedId;
+                dataStore->remember_id = oldRememberId;
+                ProxorGui_log::Write(ProxorGui_log::Level::Error, QStringLiteral("Profiles database: could not reorder: %1").arg(QString::fromUtf8(e.what())));
+                try {
+                    LoadFromSqlite();
+                } catch (const std::exception &) {
+                }
+                return;
             }
-            for (const auto &[id, profile]: profiles) {
-                WireEntityCallbacks(profile);
-                SaveProfileToDb(id);
-            }
-            SaveGroupsTabOrder();
-            tx.commit();
 
             if (MW_show_log) MW_show_log(QObject::tr("Profiles and groups reordered."));
         }

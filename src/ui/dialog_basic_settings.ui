@@ -443,6 +443,36 @@
               </item>
              </layout>
             </item>
+            <item>
+             <layout class="QHBoxLayout" name="horizontalLayout_language">
+              <item>
+               <widget class="QLabel" name="label_language">
+                <property name="buddy">
+                 <cstring>ui_language</cstring>
+                </property>
+                <property name="text">
+                 <string>Language</string>
+                </property>
+               </widget>
+              </item>
+              <item>
+               <widget class="QComboBox" name="ui_language"/>
+              </item>
+              <item>
+               <spacer name="horizontalSpacer_language">
+                <property name="orientation">
+                 <enum>Qt::Horizontal</enum>
+                </property>
+                <property name="sizeHint" stdset="0">
+                 <size>
+                  <width>40</width>
+                  <height>20</height>
+                 </size>
+                </property>
+               </spacer>
+              </item>
+             </layout>
+            </item>
            </layout>
           </widget>
          </item>
@@ -707,6 +737,39 @@
              <string>Update subscriptions on start</string>
             </property>
            </widget>
+          </item>
+          <item>
+           <layout class="QHBoxLayout" name="import_custom_config_layout">
+            <item>
+             <widget class="QLabel" name="import_custom_config_label">
+              <property name="text">
+               <string>Custom core config in imported profiles</string>
+              </property>
+              <property name="toolTip">
+               <string>Profiles from subscriptions and proxor:// links can carry their own core configuration, which is merged into the whole configuration when you connect. Only keep it for sources you trust.</string>
+              </property>
+             </widget>
+            </item>
+            <item>
+             <widget class="QComboBox" name="import_custom_config">
+              <item>
+               <property name="text">
+                <string>Remove</string>
+               </property>
+              </item>
+              <item>
+               <property name="text">
+                <string>Ask</string>
+               </property>
+              </item>
+              <item>
+               <property name="text">
+                <string>Keep</string>
+               </property>
+              </item>
+             </widget>
+            </item>
+           </layout>
           </item>
          </layout>
         </widget>

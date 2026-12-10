@@ -122,7 +122,7 @@ rm -f "$APP/Contents/MacOS/updater"
 # Beside the GUI, because PackageExecutablePath resolves there.
 cp "$CORE_DIR/proxor_core" "$APP/Contents/MacOS/"
 
-# Geodata: ConfigBuilder refuses to connect without geoip.db and geosite.db.
+# Geodata shipped next to the core (the route editor and older configs may still name these files).
 if [ ! -f "$DEPLOYMENT/public_res/geosite.db" ]; then
   echo "Downloading geodata..."
   "$SRC_ROOT/libs/build_public_res.sh"

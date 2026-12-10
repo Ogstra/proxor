@@ -16,43 +16,50 @@
 
 #ifdef Q_OS_WIN
 
+#include <QFileInfo>
 #include <QSettings>
 
+#include "platform/WindowsAutorun.hpp"
+
+namespace {
+const char *kRunKey = "HKEY_CURRENT_USER\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Run";
+
+QString autorunExe() { return QDir::toNativeSeparators(ProxorGui::PackageExecutablePath("proxor")); }
+
+// The value name is the program name ("proxor").
+QString autorunName() { return QFileInfo(autorunExe()).baseName(); }
+
 QString Windows_GenAutoRunString() {
-    auto appPath = ProxorGui::PackageExecutablePath("proxor");
-    appPath = "\"" + QDir::toNativeSeparators(appPath) + "\"";
-    appPath += " -tray";
-    return appPath;
+    // A custom -appdata directory is carried into the entry, as on Linux and macOS.
+    return ProxorPlatform::WindowsAutorunCommand(autorunExe(), ProxorGui::dataStore->flag_use_appdata,
+                                                 QDir::toNativeSeparators(ProxorGui::dataStore->appdataDir));
 }
+} // namespace
 
 void AutoRun_SetEnabled(bool enable) {
-    // 以程序名称作为注册表中的键
-    // 根据键获取对应的值（程序路径）
-    auto appPath = ProxorGui::PackageExecutablePath("proxor");
-    QFileInfo fInfo(appPath);
-    QString name = fInfo.baseName();
-
-    QSettings settings("HKEY_CURRENT_USER\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Run", QSettings::NativeFormat);
-
+    QSettings settings(kRunKey, QSettings::NativeFormat);
     if (enable) {
-        settings.setValue(name, Windows_GenAutoRunString());
+        settings.setValue(autorunName(), Windows_GenAutoRunString());
     } else {
-        settings.remove(name);
+        settings.remove(autorunName());
     }
 }
 
 bool AutoRun_IsEnabled() {
-    QSettings settings("HKEY_CURRENT_USER\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Run", QSettings::NativeFormat);
-
-    // 以程序名称作为注册表中的键
-    // 根据键获取对应的值（程序路径）
-    auto appPath = ProxorGui::PackageExecutablePath("proxor");
-    QFileInfo fInfo(appPath);
-    QString name = fInfo.baseName();
-
-    return settings.value(name).toString() == Windows_GenAutoRunString();
+    QSettings settings(kRunKey, QSettings::NativeFormat);
+    return settings.value(autorunName()).toString() == Windows_GenAutoRunString();
 }
-QString AutoRun_RefreshStaleEntry() { return {}; }
+
+QString AutoRun_RefreshStaleEntry() {
+    QSettings settings(kRunKey, QSettings::NativeFormat);
+    const QString existing = settings.value(autorunName()).toString();
+    const QString expected = Windows_GenAutoRunString();
+    const QString target = ProxorPlatform::WindowsAutorunTarget(existing);
+    if (!ProxorPlatform::ShouldRefreshWindowsAutorun(existing, expected, autorunExe(), QFileInfo::exists(target)))
+        return {};
+    settings.setValue(autorunName(), expected);
+    return "Start with system: updated the startup entry to start " + autorunExe() + " (it pointed at " + target + ").";
+}
 
 #endif
 

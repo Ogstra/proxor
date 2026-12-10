@@ -2,10 +2,19 @@
 #include "fmt/includes.h"
 #include "fmt/Preset.hpp"
 #include "main/HTTPRequestHelper.hpp"
+#include "sub/ClashBandwidth.hpp"
+#include "sub/ImportedCustomConfig.hpp"
+#include "sub/SubscriptionBase64.hpp"
 
 #include "GroupUpdater.hpp"
 
+#include <QCheckBox>
+#include <QCoreApplication>
 #include <QInputDialog>
+#include <QMessageBox>
+#include <QPushButton>
+#include <QSemaphore>
+#include <QThread>
 #include <QDateTime>
 #include <QJsonArray>
 #include <QJsonDocument>
@@ -327,13 +336,49 @@ namespace ProxorGui_sub {
                     bean->SetPluginParts(plugin, pluginOpts);
                 }
 
-                ProxorGui::profileManager->AddProfile(ent, updater->gid_add_to);
-                updater->updated_order += ent;
+                updater->add(ent);
             }
 
             return true;
         }
     } // namespace detail
+
+    namespace {
+        // Asks once per import whether imported profiles may keep their own core config. Runs on the UI
+        // thread; imports run on a worker thread, which waits for the answer.
+        bool AskKeepImportedCustomConfig(const QString &source, int withCustomConfig, int total) {
+            bool keep = false;
+            bool remember = false;
+            const auto ask = [&] {
+                QMessageBox box(QMessageBox::Warning,
+                                QObject::tr("Imported profiles with custom core config"),
+                                ImportedCustomConfigQuestion(source, withCustomConfig, total));
+                auto *removeButton = box.addButton(QObject::tr("Remove it"), QMessageBox::AcceptRole);
+                auto *keepButton = box.addButton(QObject::tr("Keep it"), QMessageBox::DestructiveRole);
+                box.setDefaultButton(removeButton);
+                box.setCheckBox(new QCheckBox(QObject::tr("Remember my choice (%1)").arg(ImportedCustomConfigSettingPath())));
+                box.exec();
+                keep = box.clickedButton() == keepButton; // closing the box removes it
+                remember = box.checkBox()->isChecked();
+            };
+            if (QThread::currentThread() == QCoreApplication::instance()->thread()) {
+                ask();
+            } else {
+                QSemaphore done;
+                runOnUiThread([&] {
+                    ask();
+                    done.release();
+                });
+                done.acquire();
+            }
+            if (remember) {
+                ProxorGui::dataStore->import_custom_config =
+                    static_cast<int>(keep ? ImportedCustomConfigPolicy::Keep : ImportedCustomConfigPolicy::Remove);
+                ProxorGui::dataStore->Save();
+            }
+            return keep;
+        }
+    } // namespace
 
     void RawUpdater_FixEnt(const std::shared_ptr<ProxorGui::ProxyEntity> &ent) {
         if (ent == nullptr) return;
@@ -351,10 +396,52 @@ namespace ProxorGui_sub {
         }
     }
 
+    void RawUpdater::add(const std::shared_ptr<ProxorGui::ProxyEntity> &ent) {
+        updated_order += ent;
+    }
+
+    void RawUpdater::commit() {
+        for (const auto &ent: updated_order) {
+            ProxorGui::profileManager->AddProfile(ent, gid_add_to);
+        }
+    }
+
+    void RawUpdater::resolveCustomConfig(const QString &source) {
+        if (customConfig.isEmpty()) return;
+        bool keep = false;
+        switch (ImportedCustomConfigPolicyFromInt(ProxorGui::dataStore->import_custom_config)) {
+            case ImportedCustomConfigPolicy::Keep: keep = true; break;
+            case ImportedCustomConfigPolicy::Remove: keep = false; break;
+            case ImportedCustomConfigPolicy::Ask:
+                keep = AskKeepImportedCustomConfig(source, customConfig.size(), updated_order.size());
+                break;
+        }
+        if (keep) return;
+        int removed = 0;
+        int dropped = 0;
+        for (const auto &[ent, replacesConfig]: customConfig) {
+            if (replacesConfig) {
+                updated_order.removeAll(ent);
+                ++dropped;
+            } else {
+                ent->bean->custom_config.clear();
+                ent->bean->custom_outbound.clear();
+                ++removed;
+            }
+        }
+        customConfig.clear();
+        if (const auto line = ImportedCustomConfigLog(removed, dropped); !line.isEmpty()) MW_show_log(line);
+    }
+
     void RawUpdater::update(const QString &str) {
         // Base64 encoded subscription
         if (auto str2 = DecodeB64IfValid(str); !str2.isEmpty()) {
             update(str2);
+            return;
+        }
+        // Line-wrapped or URL-safe base64, which the strict decode above rejects.
+        if (auto str2 = DecodeSubscriptionBase64(str); !str2.isEmpty()) {
+            update(QString::fromUtf8(str2));
             return;
         }
 
@@ -390,7 +477,11 @@ namespace ProxorGui_sub {
             if (ent->bean->version == -114514) return;
             auto j = DecodeB64IfValid(link.fragment().toUtf8(), QByteArray::Base64UrlEncoding);
             if (j.isEmpty()) return;
+            const auto profileJson = QJsonDocument::fromJson(j).object();
             ent->bean->FromJsonBytes(j);
+            if (ProfileJsonHasCustomCoreConfig(link.host(), profileJson)) {
+                customConfig.append({ent, ProfileJsonIsFullCoreConfig(link.host(), profileJson)});
+            }
         }
 
         // SOCKS
@@ -466,8 +557,7 @@ namespace ProxorGui_sub {
         if (needFix) RawUpdater_FixEnt(ent);
 
         // End
-        ProxorGui::profileManager->AddProfile(ent, gid_add_to);
-        updated_order += ent;
+        add(ent);
     }
 
 #ifndef NKR_NO_YAML
@@ -541,7 +631,10 @@ namespace ProxorGui_sub {
                 auto type = Node2QString(proxy["type"]).toLower();
                 auto type_clash = type;
 
-                if (type == "ss" || type == "ssr") type = "shadowsocks";
+                // ShadowsocksR is not in sing-box: importing it as Shadowsocks left a profile with no method
+                // or password that could never connect.
+                if (type == "ssr") continue;
+                if (type == "ss") type = "shadowsocks";
                 if (type == "socks5") type = "socks";
 
                 auto ent = ProxorGui::ProfileManager::NewProxyEntity(type);
@@ -614,8 +707,12 @@ namespace ProxorGui_sub {
                     } else {
                         bean->password = Node2QString(proxy["password"]);
                     }
-                    bean->stream->security = "tls";
+                    // Trojan is always TLS. A Clash VLESS node says so with tls: true (REALITY implies it);
+                    // without it the node is plain VLESS and forcing TLS made it unusable.
+                    const bool vlessTls = Node2Bool(proxy["tls"]) || NodeChild(proxy, {"reality-opts"}).IsMap();
+                    bean->stream->security = (type == "trojan" || vlessTls) ? "tls" : "";
                     bean->stream->network = Node2QString(proxy["network"], "tcp");
+                    if (bean->stream->network == "h2") bean->stream->network = "http"; // sing-box calls it http
                     bean->stream->sni = FIRST_OR_SECOND(Node2QString(proxy["sni"]), Node2QString(proxy["servername"]));
                     bean->stream->alpn = Node2QStringList(proxy["alpn"]).join(",");
                     bean->stream->allow_insecure = Node2Bool(proxy["skip-cert-verify"]);
@@ -640,11 +737,26 @@ namespace ProxorGui_sub {
                         bean->stream->path = Node2QString(ws["path"]);
                         bean->stream->ws_early_data_length = Node2Int(ws["max-early-data"]);
                         bean->stream->ws_early_data_name = Node2QString(ws["early-data-header-name"]);
+                        // mihomo's HTTPUpgrade is a ws-opts flag, not a network of its own.
+                        if (Node2Bool(ws["v2ray-http-upgrade"])) {
+                            bean->stream->network = "httpupgrade";
+                            bean->stream->ws_early_data_length = 0;
+                            bean->stream->ws_early_data_name.clear();
+                        }
                     }
 
                     auto grpc = NodeChild(proxy, {"grpc-opts", "grpc-opt"});
                     if (grpc.IsMap()) {
                         bean->stream->path = Node2QString(grpc["grpc-service-name"]);
+                    }
+
+                    auto h2 = NodeChild(proxy, {"h2-opts", "h2-opt"});
+                    if (h2.IsMap()) {
+                        for (auto host: h2["host"]) {
+                            bean->stream->host = Node2QString(host);
+                            break;
+                        }
+                        bean->stream->path = Node2QString(h2["path"]);
                     }
 
                     auto reality = NodeChild(proxy, {"reality-opts"});
@@ -663,7 +775,6 @@ namespace ProxorGui_sub {
                     bean->stream->alpn = Node2QStringList(proxy["alpn"]).join(",");
                     if (Node2Bool(proxy["tls"])) bean->stream->security = "tls";
                     if (Node2Bool(proxy["skip-cert-verify"])) bean->stream->allow_insecure = true;
-                    bean->stream->utlsFingerprint = Node2QString(proxy["client-fingerprint"]);
                     bean->stream->utlsFingerprint = Node2QString(proxy["client-fingerprint"]);
                     if (bean->stream->utlsFingerprint.isEmpty()) {
                         bean->stream->utlsFingerprint = ProxorGui::dataStore->utlsFingerprint;
@@ -693,6 +804,13 @@ namespace ProxorGui_sub {
                         if (Node2QString(ws["early-data-header-name"]) == "Sec-WebSocket-Protocol") {
                             bean->stream->path += "?ed=" + Node2QString(ws["max-early-data"]);
                         }
+                        // mihomo's HTTPUpgrade is a ws-opts flag, not a network of its own.
+                        if (Node2Bool(ws["v2ray-http-upgrade"])) {
+                            bean->stream->network = "httpupgrade";
+                            bean->stream->path = Node2QString(ws["path"]);
+                            bean->stream->ws_early_data_length = 0;
+                            bean->stream->ws_early_data_name.clear();
+                        }
                     }
 
                     auto grpc = NodeChild(proxy, {"grpc-opts", "grpc-opt"});
@@ -718,8 +836,8 @@ namespace ProxorGui_sub {
                         for (auto header: headers) {
                             if (Node2QString(header.first).toLower() == "host") {
                                 bean->stream->host = Node2QString(header.second[0]);
+                                break;
                             }
-                            break;
                         }
                         auto paths = tcp_http["path"];
                         for (auto path: paths) {
@@ -731,6 +849,7 @@ namespace ProxorGui_sub {
                     auto bean = ent->QUICBean();
 
                     bean->hopPort = Node2QString(proxy["ports"]);
+                    if (const auto interval = Node2Int(proxy["hop-interval"]); interval > 0) bean->hopInterval = interval; // seconds
 
                     bean->allowInsecure = Node2Bool(proxy["skip-cert-verify"]);
                     bean->caText = Node2QString(proxy["ca-str"]);
@@ -739,8 +858,8 @@ namespace ProxorGui_sub {
                     bean->obfsPassword = Node2QString(proxy["obfs-password"]);
                     bean->password = Node2QString(proxy["password"]);
 
-                    bean->uploadMbps = Node2QString(proxy["up"]).split(" ")[0].toInt();
-                    bean->downloadMbps = Node2QString(proxy["down"]).split(" ")[0].toInt();
+                    bean->uploadMbps = ClashBandwidthMbps(Node2QString(proxy["up"]));
+                    bean->downloadMbps = ClashBandwidthMbps(Node2QString(proxy["down"]));
                 } else if (type == "tuic") {
                     auto bean = ent->QUICBean();
 
@@ -772,8 +891,7 @@ namespace ProxorGui_sub {
                 }
 
                 if (needFix) RawUpdater_FixEnt(ent);
-                ProxorGui::profileManager->AddProfile(ent, gid_add_to);
-                updated_order += ent;
+                add(ent);
             }
         } catch (const YAML::Exception &ex) {
             runOnUiThread([=] {
@@ -943,23 +1061,39 @@ namespace ProxorGui_sub {
         QList<std::shared_ptr<ProxorGui::ProxyEntity>> update_keep; // 更新前后都有的，被保留的旧配置
 
         // 订阅解析前
+        QList<int> orderBefore;
         if (group != nullptr) {
             in = group->Profiles();
+            orderBefore = group->order;
             group->sub_last_update = QDateTime::currentMSecsSinceEpoch() / 1000;
             group->info = sub_user_info;
             group->order.clear();
             ProxorGui::profileManager->SaveGroup(group);
-            //
-            if (ProxorGui::dataStore->sub_clear) {
-                MW_show_log(QObject::tr("Clearing servers..."));
-                for (const auto &profile: in) {
-                    ProxorGui::profileManager->DeleteProfile(profile->id);
-                }
-            }
         }
 
         // 解析并添加 profile
         rawUpdater->update(content);
+        rawUpdater->resolveCustomConfig(group == nullptr ? QString{} : group->name);
+        rawUpdater->commit();
+
+        // A reply with no profile in it (a captive portal or challenge page, an empty body) is not a
+        // subscription that removed every server: keep what the group had instead of deleting all of it.
+        if (group != nullptr && rawUpdater->updated_order.isEmpty() && !in.isEmpty()) {
+            group->order = orderBefore;
+            ProxorGui::profileManager->SaveGroup(group);
+            MW_show_log("<<<<<<<< " + QObject::tr("Subscription %1 returned no profiles; kept its %2 existing profiles.")
+                                          .arg(group->name)
+                                          .arg(in.size()));
+            MW_dialog_message("SubUpdater", "finish-dingyue");
+            return;
+        }
+
+        if (group != nullptr && ProxorGui::dataStore->sub_clear) {
+            MW_show_log(QObject::tr("Clearing servers..."));
+            for (const auto &profile: in) {
+                ProxorGui::profileManager->DeleteProfile(profile->id);
+            }
+        }
 
         if (group != nullptr) {
             out_all = group->Profiles();

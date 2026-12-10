@@ -21,6 +21,7 @@
 ****************************************************************************/
 
 #include "WinCommander.hpp"
+#include "platform/WindowsCommandLine.hpp"
 
 #include <QSysInfo>
 #include <QDir>
@@ -52,11 +53,11 @@ uint WinCommander::runProcessElevated(const QString &path,
     uint result = 0;
 
 #ifdef Q_OS_WIN
-    QString params;
+    // Quoted by the CommandLineToArgvW rules: a plain "..." wrap let an argument ending in a backslash
+    // (an -appdata folder like D:\Proxor\) escape its closing quote and swallow the next argument.
+    const QString params = ProxorPlatform::WindowsJoinArguments(parameters);
     HWND hwnd = NULL;
     LPCTSTR pszPath = (LPCTSTR)path.utf16();
-    foreach(QString item, parameters)
-        params += "\"" + item + "\" ";
 
     LPCTSTR pszParameters = (LPCTSTR)params.utf16();
     QString dir;

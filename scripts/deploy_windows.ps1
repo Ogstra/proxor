@@ -111,12 +111,16 @@ if ($BuildGo) {
         Pop-Location
     }
 
+    # The commit lets the updater notice a rebuild of the same version; empty without a git checkout.
+    $buildCommit = if ($env:GITHUB_SHA) { $env:GITHUB_SHA } else { (git -C $repoRoot rev-parse HEAD 2>$null) }
+    if (-not $buildCommit) { $buildCommit = "" }
+
     Push-Location (Join-Path $repoRoot "go\cmd\proxor_core")
     try {
         $env:GOOS = "windows"
         $env:GOARCH = "amd64"
         $env:CGO_ENABLED = "0"
-        go build -v -o $resolvedOutputDir -trimpath -ldflags "-w -s -X github.com/Ogstra/proxorlib/proxor_common.Version_proxor=$versionStandalone" -tags "with_gvisor,with_quic,with_dhcp,with_wireguard,with_utls,with_acme,with_clash_api,with_tailscale,with_conntrack,with_grpc,with_naive_outbound,with_purego"
+        go build -v -o $resolvedOutputDir -trimpath -ldflags "-w -s -X github.com/Ogstra/proxorlib/proxor_common.Version_proxor=$versionStandalone -X github.com/Ogstra/proxorlib/proxor_common.Commit_proxor=$buildCommit" -tags "with_gvisor,with_quic,with_dhcp,with_wireguard,with_utls,with_acme,with_clash_api,with_tailscale,with_conntrack,with_grpc,with_naive_outbound,with_purego"
         if ($LASTEXITCODE -ne 0) {
             throw "Core go build failed."
         }

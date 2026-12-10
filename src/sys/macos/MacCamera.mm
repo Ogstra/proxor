@@ -4,6 +4,7 @@
 #import <CoreVideo/CoreVideo.h>
 
 #include "sys/macos/MacCamera.h"
+#include <QCoreApplication>
 
 #include <QMetaObject>
 #include <QPointer>
@@ -52,7 +53,7 @@ void CameraCapture::start() {
         CameraCapture *c = self.data();
         if (!c || c->d->session) return;
         AVCaptureDevice *device = [AVCaptureDevice defaultDeviceWithMediaType:AVMediaTypeVideo];
-        if (!device) { emit c->failed(QStringLiteral("No camera found")); return; }
+        if (!device) { emit c->failed(QCoreApplication::translate("Camera", "No camera found")); return; }
         NSError *err = nil;
         AVCaptureDeviceInput *input = [AVCaptureDeviceInput deviceInputWithDevice:device error:&err];
         if (!input) { emit c->failed(QString::fromNSString(err.localizedDescription ?: @"Camera unavailable")); return; }
@@ -98,14 +99,14 @@ void CameraCapture::start() {
                 [self, granted, begin] {
                     if (!self) return;
                     if (granted) begin();
-                    else emit self->failed(QStringLiteral("Camera access was not allowed"));
+                    else emit self->failed(QCoreApplication::translate("Camera", "Camera access was not allowed"));
                 },
                 Qt::QueuedConnection);
         }];
         break;
     }
     default:
-        emit failed(QStringLiteral("Camera access was not allowed"));
+        emit failed(QCoreApplication::translate("Camera", "Camera access was not allowed"));
         break;
     }
 }

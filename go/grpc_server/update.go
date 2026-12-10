@@ -48,11 +48,23 @@ type githubReleaseAsset struct {
 }
 
 type githubRelease struct {
-	TagName    string               `json:"tag_name"`
-	HTMLURL    string               `json:"html_url"`
-	Prerelease bool                 `json:"prerelease"`
-	Body       string               `json:"body"`
-	Assets     []githubReleaseAsset `json:"assets"`
+	TagName         string               `json:"tag_name"`
+	TargetCommitish string               `json:"target_commitish"`
+	HTMLURL         string               `json:"html_url"`
+	Prerelease      bool                 `json:"prerelease"`
+	Body            string               `json:"body"`
+	Assets          []githubReleaseAsset `json:"assets"`
+}
+
+var commitPattern = regexp.MustCompile(`^[0-9a-f]{40}$`)
+
+// isRebuildOfInstalled reports whether the release was built from a different commit than this
+// binary. The release workflow creates the release with the built commit as its target, so
+// target_commitish is that commit; a branch name or an unset embedded commit never counts.
+func isRebuildOfInstalled(release githubRelease) bool {
+	installed := strings.ToLower(proxor_common.Commit_proxor)
+	published := strings.ToLower(release.TargetCommitish)
+	return commitPattern.MatchString(installed) && commitPattern.MatchString(published) && installed != published
 }
 
 var (
@@ -351,7 +363,12 @@ func matchingReleaseAsset(releases []githubRelease, currentVersion string, suffi
 						continue
 					}
 				} else if !candidateVersion.GreaterThan(currentParsed) {
-					continue
+					// Same version number, but republished from another commit: offer it.
+					// (An asset name parses with its "-windows64.zip" tail as a prerelease, so compare the core numbers.)
+					sameCore := candidateVersion.Major() == currentParsed.Major() && candidateVersion.Minor() == currentParsed.Minor() && candidateVersion.Patch() == currentParsed.Patch()
+					if !sameCore || currentParsed.Prerelease() != "" || !isRebuildOfInstalled(release) {
+						continue
+					}
 				}
 				if bestVersion == nil || candidateVersion.GreaterThan(bestVersion) {
 					releaseCopy := release

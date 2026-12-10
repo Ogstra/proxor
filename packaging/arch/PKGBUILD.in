@@ -7,7 +7,7 @@ arch=('x86_64')
 url='https://github.com/Ogstra/proxor'
 license=('GPL-3.0-or-later')
 depends=('qt6-base' 'qt6-svg' 'qt6-multimedia' 'qt6-multimedia-ffmpeg' 'yaml-cpp' 'zxing-cpp' 'protobuf' 'hicolor-icon-theme')
-makedepends=('base-devel' 'cmake' 'ninja' 'go')
+makedepends=('base-devel' 'cmake' 'ninja' 'go' 'qt6-tools' 'qt6-translations')
 source=("proxor-${pkgver}.tar.gz::@SOURCE_URL@")
 sha256sums=('@SHA256@')
 build() { cd "proxor-${pkgver}"; ./libs/build_public_res.sh; GOOS=linux GOARCH=amd64 ./libs/build_go.sh; cmake -S . -B build -GNinja -DQT_VERSION_MAJOR=6 -DCMAKE_BUILD_TYPE=Release -DNKR_PACKAGE=ON; cmake --build build; }

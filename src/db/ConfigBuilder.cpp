@@ -173,7 +173,9 @@ namespace ProxorGui {
         address = address.trimmed();
 
         if (!tag.isEmpty()) dnsServer["tag"] = tag;
-        if (!strategy.isEmpty()) dnsServer["strategy"] = strategy;
+        // A typed DNS server has no strategy field (sing-box rejects the whole config); the strategy is
+        // set on the DNS rules that pick this server, see BuildConfigSingBox.
+        Q_UNUSED(strategy)
 
         if (address.compare("local", Qt::CaseInsensitive) == 0) {
             dnsServer["type"] = "local";
@@ -256,7 +258,7 @@ namespace ProxorGui {
     QString BuildChain(int chainId, const std::shared_ptr<BuildConfigStatus> &status) {
         auto group = profileManager->GetGroup(status->ent->gid);
         if (group == nullptr) {
-            status->result->error = QStringLiteral("This profile is not in any group, your data may be corrupted.");
+            status->result->error = QObject::tr("This profile is not in any group, your data may be corrupted.");
             return {};
         }
 
@@ -402,7 +404,7 @@ namespace ProxorGui {
             auto ext_socks_port = 0;
             auto thisExternalStat = ent->bean->NeedExternal(isFirstProfile);
             if (thisExternalStat < 0) {
-                status->result->error = "This configuration cannot be set automatically, please try another.";
+                status->result->error = QObject::tr("This configuration cannot be set automatically, please try another.");
                 return {};
             }
 
@@ -507,8 +509,12 @@ namespace ProxorGui {
             }
 
             // common
-            // apply domain_strategy
-            outbound["domain_strategy"] = dataStore->routing->outbound_domain_strategy;
+            // apply domain_strategy: sing-box 1.12 moved it from the outbound into domain_resolver (the legacy
+            // field goes away in 1.14). Without a strategy route.default_domain_resolver applies.
+            if (!dataStore->routing->outbound_domain_strategy.isEmpty()) {
+                outbound["domain_resolver"] = QJsonObject{{"server", "dns-direct"},
+                                                          {"strategy", dataStore->routing->outbound_domain_strategy}};
+            }
             // apply mux
             if (!muxApplied && needMux) {
                 auto muxObj = QJsonObject{
@@ -661,28 +667,32 @@ namespace ProxorGui {
         }
 
         // sing-box common rule object
+        // sing-box removed geoip/geosite database matching in 1.12: a rule carrying either made the router
+        // refuse the whole config. geoip:private has a native equivalent; other geo entries are left out
+        // and named once in the log (a rule-set would be needed for them).
         auto make_rule = [&](const QStringList &list, bool isIP = false) {
             QJsonObject rule;
             //
             QJsonArray ip_cidr;
-            QJsonArray geoip;
+            bool ipIsPrivate = false;
             //
             QJsonArray domain_keyword;
             QJsonArray domain_subdomain;
             QJsonArray domain_regexp;
             QJsonArray domain_full;
-            QJsonArray geosite;
+            QStringList ignoredGeo;
             for (auto item: list) {
                 if (isIP) {
                     if (item.startsWith("geoip:")) {
-                        geoip += item.replace("geoip:", "");
+                        if (item.compare("geoip:private", Qt::CaseInsensitive) == 0) ipIsPrivate = true;
+                        else ignoredGeo += item;
                     } else {
                         ip_cidr += item;
                     }
                 } else {
                     // https://www.v2fly.org/config/dns.html#dnsobject
                     if (item.startsWith("geosite:")) {
-                        geosite += item.replace("geosite:", "");
+                        ignoredGeo += item;
                     } else if (item.startsWith("full:")) {
                         domain_full += item.replace("full:", "").toLower();
                     } else if (item.startsWith("domain:")) {
@@ -696,19 +706,30 @@ namespace ProxorGui {
                     }
                 }
             }
+            if (!ignoredGeo.isEmpty()) {
+                static QSet<QString> reported; // once per entry and run, not on every start
+                QStringList fresh;
+                for (const auto &g: ignoredGeo)
+                    if (!reported.contains(g)) fresh += g;
+                if (!fresh.isEmpty()) {
+                    for (const auto &g: fresh) reported.insert(g);
+                    ProxorGui_log::Write(ProxorGui_log::Level::Warning,
+                                         QStringLiteral("Routing: %1 ignored; geosite/geoip lists are not supported by this core. Use domain:, full:, keyword:, regexp: or IP ranges instead.")
+                                             .arg(fresh.join(", ")));
+                }
+            }
             if (isIP) {
-                if (ip_cidr.isEmpty() && geoip.isEmpty()) return rule;
-                rule["ip_cidr"] = ip_cidr;
-                rule["geoip"] = geoip;
+                if (ip_cidr.isEmpty() && !ipIsPrivate) return rule;
+                if (!ip_cidr.isEmpty()) rule["ip_cidr"] = ip_cidr;
+                if (ipIsPrivate) rule["ip_is_private"] = true;
             } else {
-                if (domain_keyword.isEmpty() && domain_subdomain.isEmpty() && domain_regexp.isEmpty() && domain_full.isEmpty() && geosite.isEmpty()) {
+                if (domain_keyword.isEmpty() && domain_subdomain.isEmpty() && domain_regexp.isEmpty() && domain_full.isEmpty()) {
                     return rule;
                 }
                 rule["domain"] = domain_full;
                 rule["domain_suffix"] = domain_subdomain; // v2ray Subdomain => sing-box suffix
                 rule["domain_keyword"] = domain_keyword;
                 rule["domain_regex"] = domain_regexp;
-                rule["geosite"] = geosite;
             }
             return rule;
         };
@@ -734,17 +755,8 @@ namespace ProxorGui {
         } else {
             dnsServers.append(directObj);
         }
-        dnsRules.append(QJsonObject{
-            {"outbound", "any"},
-            {"server", "dns-direct"},
-        });
-
-        // block
-        if (!status->forTest)
-            dnsServers += QJsonObject{
-                {"tag", "dns-block"},
-                {"address", "rcode://success"},
-            };
+        // Proxy server names are resolved through route.default_domain_resolver (dns-direct); the legacy
+        // {"outbound": "any"} DNS rule that did this is deprecated in sing-box 1.12 and removed in 1.14.
 
         // Fakedns
         if (dataStore->fake_dns && UseInternalTun() && dataStore->spmode_vpn && !status->forTest) {
@@ -804,14 +816,18 @@ namespace ProxorGui {
         add_rule_dns(status->domainListDNSDirect, "dns-direct");
 
         // built-in rules
+        // Answered locally with an empty NOERROR, as the legacy "rcode://success" server did (deprecated in
+        // sing-box 1.12, removed in 1.14).
         if (!status->forTest) {
             dnsRules += QJsonObject{
                 {"query_type", QJsonArray{32, 33}},
-                {"server", "dns-block"},
+                {"action", "predefined"},
+                {"rcode", "NOERROR"},
             };
             dnsRules += QJsonObject{
                 {"domain_suffix", ".lan"},
-                {"server", "dns-block"},
+                {"action", "predefined"},
+                {"rcode", "NOERROR"},
             };
         }
 
@@ -823,6 +839,24 @@ namespace ProxorGui {
                 {"query_type", QJsonArray{1, 28}},
                 {"server", "dns-fake"},
             };
+        }
+
+        // Per-server strategies (Remote/Direct DNS "strategy") live on the rules that pick the server, and
+        // the first server, which answers every query no rule matched, gives the global default.
+        const QMap<QString, QString> serverStrategy{
+            {"dns-remote", dataStore->routing->remote_dns_strategy.trimmed()},
+            {"dns-direct", dataStore->routing->direct_dns_strategy.trimmed()},
+        };
+        for (auto &&value: dnsRules) {
+            auto rule = value.toObject();
+            const auto strategy = serverStrategy.value(rule.value("server").toString());
+            if (strategy.isEmpty()) continue;
+            rule["strategy"] = strategy;
+            value = rule;
+        }
+        if (!dnsServers.isEmpty()) {
+            const auto finalStrategy = serverStrategy.value(dnsServers.first().toObject().value("tag").toString());
+            if (!finalStrategy.isEmpty()) dns["strategy"] = finalStrategy;
         }
 
         dns["servers"] = dnsServers;
@@ -848,10 +882,10 @@ namespace ProxorGui {
         }
 
         if (!status->forTest && dataStore->routing->sniffing_mode != SniffingMode::DISABLE) {
-            QJsonObject sniffRule{{"action", "sniff"}};
-            if (dataStore->routing->sniffing_mode == SniffingMode::FOR_DESTINATION)
-                sniffRule["override_destination"] = true;
-            status->routingRules += sniffRule;
+            // The sniff rule action has no override_destination field (it was a legacy inbound option that
+            // this sing-box no longer applies); writing it made the whole config fail to decode. "For
+            // destination" therefore sniffs like "for routing".
+            status->routingRules += QJsonObject{{"action", "sniff"}};
         }
 
         // dns hijack
@@ -933,11 +967,8 @@ namespace ProxorGui {
             }
         }
 
-        // geopath
-        auto geoip = FindCoreAsset("geoip.db");
-        auto geosite = FindCoreAsset("geosite.db");
-        if (geoip.isEmpty()) status->result->error = +"geoip.db not found";
-        if (geosite.isEmpty()) status->result->error = +"geosite.db not found";
+        // No geoip.db/geosite.db here: sing-box 1.12 ignores route.geoip/route.geosite, and requiring the
+        // files only stopped every profile from starting where they were missing.
 
         // final add routing rule
         auto routingRules = QString2QJsonObject(dataStore->routing->custom)["rules"].toArray();
@@ -947,18 +978,7 @@ namespace ProxorGui {
         auto routeObj = QJsonObject{
             {"rules", routingRules},
             {"auto_detect_interface", dataStore->spmode_vpn}, // TODO force enable?
-            {
-                "geoip",
-                QJsonObject{
-                    {"path", geoip},
-                },
-            },
-            {
-                "geosite",
-                QJsonObject{
-                    {"path", geosite},
-                },
-            }};
+        };
         if (!status->forTest) {
             // Whitelist mode: only the listed processes/CIDRs go through the proxy, everything else is direct
             const bool whitelistTun = UseInternalTun() && dataStore->spmode_vpn && dataStore->vpn_rule_white;
@@ -971,8 +991,6 @@ namespace ProxorGui {
             routeObj["default_domain_resolver"] = domainResolver;
         }
         if (status->forExport) {
-            routeObj.remove("geoip");
-            routeObj.remove("geosite");
             routeObj.remove("auto_detect_interface");
         }
         if (!status->forTest) {
@@ -1032,8 +1050,12 @@ namespace ProxorGui {
         // auth
         QString socks_user_pass;
         if (dataStore->inbound_auth->NeedAuth()) {
-            socks_user_pass = R"( "username": "%1", "password": "%2", )";
-            socks_user_pass = socks_user_pass.arg(dataStore->inbound_auth->username, dataStore->inbound_auth->password);
+            // Serialized, not pasted: a quote or backslash in either value would otherwise break the JSON
+            // (or add fields to the outbound).
+            const QJsonObject auth{{"username", dataStore->inbound_auth->username},
+                                   {"password", dataStore->inbound_auth->password}};
+            socks_user_pass = QJsonObject2QString(auth, true);
+            socks_user_pass = socks_user_pass.mid(1, socks_user_pass.size() - 2) + ",";
         }
 
         const auto tunAddresses = QJsonArray2QStringCompact(BuildTunAddressArray(TunIncludesIpv6()));
@@ -1041,9 +1063,12 @@ namespace ProxorGui {
         const auto dnsDirect = QJsonObject2QString(BuildTypedDnsServer("dns-direct", "local", {}, dataStore->routing->direct_dns_strategy), true);
         const auto dnsLocal = QJsonObject2QString(BuildTypedDnsServer("dns-local", BOX_UNDERLYING_DNS), true);
         auto routeExclusions = BuildTunRouteExclusions();
+#ifdef Q_OS_WIN
+        // Windows NCSI probe destinations, as for the internal Tun: only Windows needs them outside the tunnel.
         routeExclusions += "13.107.4.52/32";
         routeExclusions += "23.103.160.10/32";
         routeExclusions += "131.107.255.255/32";
+#endif
         // gen config
         auto configFn = ":/proxor/vpn/sing-box-vpn.json";
         if (QFile::exists("vpn/sing-box-vpn.json")) configFn = "vpn/sing-box-vpn.json";
@@ -1063,6 +1088,31 @@ namespace ProxorGui {
                           .replace("%FINAL_OUT%", no_match_out)
                           .replace("%FAKE_DNS_INBOUND%", dataStore->fake_dns ? "tun-in" : "empty")
                           .replace("%PORT%", Int2String(dataStore->inbound_socks_port));
+        // DNS strategies: sing-box takes them on dns and on DNS rules, not on typed servers, so they are applied
+        // here (the template routes everything but the core's own lookups to the first server, dns-remote).
+        const auto &remoteStrategy = dataStore->routing->remote_dns_strategy;
+        const auto &directStrategy = dataStore->routing->direct_dns_strategy;
+        if (!remoteStrategy.isEmpty() || !directStrategy.isEmpty()) {
+            QJsonParseError parseError{};
+            auto doc = QJsonDocument::fromJson(config.toUtf8(), &parseError);
+            if (parseError.error == QJsonParseError::NoError && doc.isObject()) {
+                auto root = doc.object();
+                auto dns = root["dns"].toObject();
+                if (!remoteStrategy.isEmpty()) dns["strategy"] = remoteStrategy;
+                if (!directStrategy.isEmpty()) {
+                    auto rules = dns["rules"].toArray();
+                    for (auto &&value: rules) {
+                        auto rule = value.toObject();
+                        if (rule["server"].toString() != "dns-direct") continue;
+                        rule["strategy"] = directStrategy;
+                        value = rule;
+                    }
+                    dns["rules"] = rules;
+                }
+                root["dns"] = dns;
+                config = QJsonObject2QString(root, false);
+            }
+        }
         // write config
         QFile file;
         file.setFileName(QFileInfo(configFn).fileName());

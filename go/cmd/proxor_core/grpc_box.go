@@ -115,6 +115,8 @@ func (s *server) Validate(ctx context.Context, in *gen.LoadConfigReq) (out *gen.
 }
 
 func (s *server) Start(ctx context.Context, in *gen.LoadConfigReq) (out *gen.ErrorResp, _ error) {
+	instanceMu.Lock()
+	defer instanceMu.Unlock()
 	var err error
 
 	defer func() {
@@ -167,6 +169,8 @@ func (s *server) Start(ctx context.Context, in *gen.LoadConfigReq) (out *gen.Err
 }
 
 func (s *server) Stop(ctx context.Context, in *gen.EmptyReq) (out *gen.ErrorResp, _ error) {
+	instanceMu.Lock()
+	defer instanceMu.Unlock()
 	var err error
 
 	defer func() {
@@ -213,7 +217,7 @@ func (s *server) Test(ctx context.Context, in *gen.TestReq) (out *gen.TestResp, 
 			}
 		} else {
 			// Test running instance
-			i = instance
+			i = currentInstance()
 			if i == nil {
 				return
 			}
@@ -228,7 +232,11 @@ func (s *server) Test(ctx context.Context, in *gen.TestReq) (out *gen.TestResp, 
 	} else if in.Mode == gen.TestMode_IcmpPing {
 		out.Ms, err = speedtest.IcmpPing(in.Address, in.Timeout)
 	} else if in.Mode == gen.TestMode_FullTest {
-		i, cancel, err := boxmain.Create([]byte(in.Config.CoreConfig))
+		// Assigned, not declared: a := here shadowed err, so a config the core rejected came back
+		// as an empty result instead of its error.
+		var i *box.Box
+		var cancel context.CancelFunc
+		i, cancel, err = boxmain.Create([]byte(in.Config.CoreConfig))
 		if i != nil {
 			defer i.Close()
 			defer cancel()
@@ -245,8 +253,8 @@ func (s *server) Test(ctx context.Context, in *gen.TestReq) (out *gen.TestResp, 
 func (s *server) QueryStats(ctx context.Context, in *gen.QueryStatsReq) (out *gen.QueryStatsResp, _ error) {
 	out = &gen.QueryStatsResp{}
 
-	if instance != nil {
-		if ss, ok := instance.Router().V2RayServer().(*boxapi.SbV2rayServer); ok {
+	if i := currentInstance(); i != nil {
+		if ss, ok := i.Router().V2RayServer().(*boxapi.SbV2rayServer); ok {
 			out.Traffic = ss.QueryStats(fmt.Sprintf("outbound>>>%s>>>traffic>>>%s", in.Tag, in.Direct))
 		}
 	}
@@ -257,15 +265,15 @@ func (s *server) QueryStats(ctx context.Context, in *gen.QueryStatsReq) (out *ge
 // ResetNetwork drops every proxied connection and tells the outbounds to refresh
 // their network state; the app calls it after the machine wakes from sleep.
 func (s *server) ResetNetwork(ctx context.Context, in *gen.EmptyReq) (*gen.EmptyResp, error) {
-	if instance != nil {
-		instance.Router().ResetNetwork()
+	if i := currentInstance(); i != nil {
+		i.Router().ResetNetwork()
 	}
 	return &gen.EmptyResp{}, nil
 }
 
 func (s *server) ListConnections(ctx context.Context, in *gen.EmptyReq) (*gen.ListConnectionsResp, error) {
 	out := &gen.ListConnectionsResp{}
-	if instance == nil {
+	if currentInstance() == nil {
 		return out, nil
 	}
 	clashServer := service.FromContext[adapter.ClashServer](boxmain.CurrentInstanceContext())

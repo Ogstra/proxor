@@ -27,7 +27,7 @@ public slots:
 
     void accept();
 
-    void selectSection(const QString &title);
+    void selectSection(const QString &key); // "Routing", "Tun", "On-Demand" or "Hotkeys"
 
 private:
     Ui::DialogBasicSettings *ui;

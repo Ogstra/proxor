@@ -20,6 +20,8 @@
 #include "3rdparty/qv2ray/wrapper.hpp"
 #include "fmt/Preset.hpp"
 #include "main/ProxorGui.hpp"
+#include "platform/LocalNetworksApp.hpp"
+#include "platform/WindowsProxyBypass.hpp"
 
 #define QV_MODULE_NAME "SystemProxy"
 
@@ -170,8 +172,8 @@ namespace Qv2ray::components::proxy {
         } else {
             LOG("Setting system proxy for Global Proxy");
             //
-            list.dwOptionCount = 2;
-            list.pOptions = new INTERNET_PER_CONN_OPTION[2];
+            list.dwOptionCount = 3;
+            list.pOptions = new INTERNET_PER_CONN_OPTION[3];
 
             if (nullptr == list.pOptions) {
                 return false;
@@ -183,10 +185,12 @@ namespace Qv2ray::components::proxy {
             // Set proxy name.
             list.pOptions[1].dwOption = INTERNET_PER_CONN_PROXY_SERVER;
             list.pOptions[1].Value.pszValue = proxy_full_addr;
-            // Set proxy override.
-            // list.pOptions[2].dwOption = INTERNET_PER_CONN_PROXY_BYPASS;
-            // auto localhost = L"localhost";
-            // list.pOptions[2].Value.pszValue = NO_CONST(localhost);
+            // Set proxy override: local destinations and the attached private networks stay direct, as on
+            // macOS. Without it the router page and other LAN hosts were sent to the remote server.
+            static std::wstring bypass;
+            bypass = ProxorPlatform::WindowsProxyBypassList(ProxorPlatform::CurrentPrivateNetworks()).toStdWString();
+            list.pOptions[2].dwOption = INTERNET_PER_CONN_PROXY_BYPASS;
+            list.pOptions[2].Value.pszValue = bypass.data();
         }
 
         // Set proxy for LAN.
@@ -206,9 +210,11 @@ namespace Qv2ray::components::proxy {
             entryAddr = entries.data();
             ret = RasEnumEntries(nullptr, nullptr, entryAddr, &size, &count);
         }
+        // Without the RAS service there are no dial-up connectoids to update: keep going, so the LAN setting
+        // above is still announced to running apps below (returning here left them on the old proxy).
         if (ERROR_SUCCESS != ret) {
-            LOG("Failed to list entry names");
-            return false;
+            LOG("Failed to list entry names, GLE=" + QSTRN(ret));
+            count = 0;
         }
 
         // Set proxy for each connectoid.
@@ -261,12 +267,11 @@ namespace Qv2ray::components::proxy {
                   .replace("{socks_port}", Int2String(socksPort));
         //
         LOG("Windows proxy string: " + str);
-        auto proxyStrW = new WCHAR[str.length() + 1];
-        wcscpy(proxyStrW, str.toStdWString().c_str());
+        std::wstring proxyStrW = str.toStdWString();
         //
         __QueryProxyOptions();
 
-        if (!__SetProxyOptions(proxyStrW, false)) {
+        if (!__SetProxyOptions(proxyStrW.data(), false)) {
             LOG("Failed to set proxy.");
         }
 

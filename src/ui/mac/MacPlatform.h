@@ -49,6 +49,10 @@ void AllowQuit();
 // Dock icon on or off for a menu-bar app: false = accessory (no Dock icon, no app menu bar), true = regular.
 // Showing the window brings the Dock icon back and activates the app. Main thread only.
 void SetDockIconVisible(bool visible);
+// Before a hidden or minimized window is shown: become a regular app first (Dock icon back) and
+// bring the app to the front, so the window orders in on the current Space already active instead
+// of appearing under an accessory app that is then switched and activated after the fact.
+void ActivateApp();
 void InstallReopenHandler(QObject *owner, std::function<void()> onReopen);
 
 // Pops `menu` up as a native NSMenu just below `anchor` (a widget of a visible window) and returns

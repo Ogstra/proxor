@@ -1,4 +1,5 @@
 #include "db/ProxyEntity.hpp"
+#include "fmt/HopPorts.hpp"
 #include "fmt/includes.h"
 
 namespace ProxorGui_fmt {
@@ -93,6 +94,15 @@ namespace ProxorGui_fmt {
         }
 
         stream->BuildStreamSettingsSingBox(&outbound);
+        // sing-box's SOCKS outbound has no TLS and neither SOCKS nor HTTP takes a V2Ray transport. Left in,
+        // the core rejects the whole config with "unknown field"; say what is wrong instead.
+        const bool isHttp = socks_http_type == type_HTTP;
+        if (outbound.contains("transport")) {
+            result.error = QObject::tr("%1 profiles cannot use the %2 transport. Set the transport to TCP.")
+                               .arg(isHttp ? "HTTP" : "SOCKS", stream->network);
+        } else if (!isHttp && outbound.contains("tls")) {
+            result.error = QObject::tr("SOCKS over TLS is not supported. Turn TLS off for this profile.");
+        }
         result.outbound = outbound;
         return result;
     }
@@ -201,9 +211,13 @@ namespace ProxorGui_fmt {
             outbound["up_mbps"] = uploadMbps;
             outbound["down_mbps"] = downloadMbps;
 
-            if (!hopPort.trimmed().isEmpty()) {
-                outbound["hop_ports"] = hopPort;
-                outbound["hop_interval"] = hopInterval;
+            // sing-box knows server_ports (a "start:end" list) and a duration string; the old
+            // hop_ports/number pair made the whole config fail to decode.
+            const auto serverPorts = Hysteria2ServerPorts(hopPort);
+            if (!serverPorts.isEmpty()) {
+                outbound["server_ports"] = QList2QJsonArray(serverPorts);
+                const auto interval = Hysteria2HopInterval(hopInterval);
+                if (!interval.isEmpty()) outbound["hop_interval"] = interval;
             }
             if (!obfsPassword.isEmpty()) {
                 outbound["obfs"] = QJsonObject{

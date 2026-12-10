@@ -67,7 +67,9 @@ QByteArray DecodeB64IfValid(const QString &input, QByteArray::Base64Options opti
 
 class QUrlQuery;
 
-#define GetQuery(url) QUrlQuery((url).query(QUrl::ComponentFormattingOption::FullyDecoded));
+// Parsed from the encoded query: decoding first turned an escaped "&" or "=" inside a value into a delimiter
+// and cut the value short. Read values with GetQueryValue (or queryItemValue(key, QUrl::FullyDecoded)).
+#define GetQuery(url) QUrlQuery((url).query(QUrl::ComponentFormattingOption::FullyEncoded));
 
 QUrl ParseUrlWithUnicodeFragment(const QString &link);
 

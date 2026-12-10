@@ -9,6 +9,11 @@ import (
 var Version_v2ray = "N/A"
 var Version_proxor = "N/A"
 
+// Commit_proxor is the full git commit this build was made from (set with -ldflags -X by the release
+// build; empty for local and source-tarball builds). The updater uses it to notice a rebuild that
+// reuses the installed version number.
+var Commit_proxor = ""
+
 var Debug bool
 
 // platform

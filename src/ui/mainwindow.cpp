@@ -30,6 +30,7 @@
 #include "ui/dialog_update_available.h"
 #include <QSaveFile>
 #endif
+#include "platform/HostsBlock.hpp"
 #include "platform/PlatformCapabilitiesApp.hpp"
 #include "platform/HotkeyReport.hpp"
 #include "platform/QrScanPolicy.hpp"
@@ -205,8 +206,8 @@ QUrl maintainerUrl() {
 }
 
 #ifdef Q_OS_WIN
-constexpr auto kProxorHostsBegin = "# BEGIN PROXOR HOSTS";
-constexpr auto kProxorHostsEnd = "# END PROXOR HOSTS";
+using ProxorPlatform::kProxorHostsBegin;
+using ProxorPlatform::kProxorHostsEnd;
 
 QString windowsHostsPath() {
     const auto systemRoot = qEnvironmentVariable("SystemRoot", "C:\\Windows");
@@ -221,24 +222,8 @@ bool isValidHostsLabel(const QString &host) {
     return true;
 }
 
-QString removeProxorHostsBlock(QString text) {
-    text.replace("\r\n", "\n").replace('\r', '\n');
-    QStringList kept;
-    bool inBlock = false;
-    for (const auto &line: text.split('\n')) {
-        const auto trimmed = line.trimmed();
-        if (trimmed == kProxorHostsBegin) {
-            inBlock = true;
-            continue;
-        }
-        if (trimmed == kProxorHostsEnd) {
-            inBlock = false;
-            continue;
-        }
-        if (!inBlock) kept += line;
-    }
-    while (!kept.isEmpty() && kept.last().trimmed().isEmpty()) kept.removeLast();
-    return kept.join("\r\n");
+QString removeProxorHostsBlock(const QString &text) {
+    return ProxorPlatform::RemoveProxorHostsBlock(text);
 }
 
 QString buildProxorHostsBlock() {
@@ -1199,7 +1184,7 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), ui(new Ui::MainWi
 #endif
     connect(tray, &QSystemTrayIcon::activated, this, [=](QSystemTrayIcon::ActivationReason reason) {
         if (reason == QSystemTrayIcon::Trigger) {
-            if (this->isVisible()) {
+            if (ProxorPlatform::DecideTrayToggle(isVisible(), isMinimized()) == ProxorPlatform::TrayToggle::Hide) {
                 hide();
             } else {
                 ActivateWindow(this);
@@ -1598,8 +1583,18 @@ void MainWindow::hideEvent(QHideEvent *event) {
     update_connection_statistics_polling_state();
 #ifdef Q_OS_MACOS
     // Closed to the menu bar: no Dock icon. A minimized window keeps it, since it lives in the Dock.
-    if (!isMinimized() && mac_status_item != nullptr && mac_status_item->isVisible()) ProxorMac::SetDockIconVisible(false);
+    if (!hidden_for_screen_scan && !isMinimized() && mac_status_item != nullptr && mac_status_item->isVisible()) ProxorMac::SetDockIconVisible(false);
 #endif
+}
+
+// Returns whether the window was on screen. A minimized window or one in the tray is not in the
+// screenshot, so it is left as it is (hiding a minimized window would drop it from the Dock/taskbar).
+bool MainWindow::hideForScreenScan() {
+    if (!isVisible() || isMinimized()) return false;
+    hidden_for_screen_scan = true;
+    hide();
+    hidden_for_screen_scan = false;
+    return true;
 }
 
 MainWindow::~MainWindow() {
@@ -1977,7 +1972,7 @@ void MainWindow::show_group(int gid) {
 
     auto group = ProxorGui::profileManager->GetGroup(gid);
     if (group == nullptr) {
-        MessageBoxWarning(tr("Error"), QStringLiteral("No such group: %1").arg(gid));
+        MessageBoxWarning(tr("Error"), tr("No such group: %1").arg(gid));
         ProxorGui::dataStore->refreshing_group = false;
         return;
     }
@@ -2163,19 +2158,19 @@ void MainWindow::on_menu_manage_groups_triggered() {
 }
 
 void MainWindow::on_menu_routing_settings_triggered() {
-    openSettings(tr("Routing"));
+    openSettings(QStringLiteral("Routing"));
 }
 
 void MainWindow::on_menu_vpn_settings_triggered() {
-    openSettings(tr("Tun"));
+    openSettings(QStringLiteral("Tun"));
 }
 
 void MainWindow::on_menu_ssid_settings_triggered() {
-    openSettings(tr("On-Demand"));
+    openSettings(QStringLiteral("On-Demand"));
 }
 
 void MainWindow::on_menu_hotkey_settings_triggered() {
-    openSettings(tr("Hotkeys"));
+    openSettings(QStringLiteral("Hotkeys"));
 }
 
 void MainWindow::on_menu_about_triggered() {
@@ -3013,12 +3008,10 @@ void MainWindow::refresh_status(const QString &traffic_update) {
 #endif
     if (icon_status_new != icon_status) {
 #ifndef Q_OS_MACOS // on macOS the Dock keeps the app bundle icon; the status icon is only for the menu bar
-#ifndef Q_OS_MACOS // on macOS the Dock keeps the app bundle icon; the status icon is only for the menu bar
         auto newIcon = Icon::GetTrayIcon(icon_status_new);
         QApplication::setWindowIcon(newIcon);
         for (QWidget *w : QApplication::topLevelWidgets())
             w->setWindowIcon(newIcon);
-#endif
 #endif
     }
 
@@ -3150,46 +3143,26 @@ void MainWindow::refresh_proxy_list_impl(const int &id, GroupSortAction groupSor
             case GroupSortMethod::ByType: {
                 std::sort(orderedIds.begin(), orderedIds.end(),
                           [=](int a, int b) {
+                              const auto pa = ProxorGui::profileManager->GetProfile(a);
+                              const auto pb = ProxorGui::profileManager->GetProfile(b);
+                              if (groupSortAction.method == GroupSortMethod::ByLatency) {
+                                  // Numeric only: full_test_report holds error text, and mixing a string and a
+                                  // number comparison broke std::sort's ordering ("100 ms" < "20 ms", and worse).
+                                  return GroupSortMethod::LatencyLess(pa->latency, a, pb->latency, b, groupSortAction.descending);
+                              }
                               QString ms_a;
                               QString ms_b;
                               if (groupSortAction.method == GroupSortMethod::ByType) {
-                                  ms_a = ProxorGui::profileManager->GetProfile(a)->DisplayTypeSummary();
-                                  ms_b = ProxorGui::profileManager->GetProfile(b)->DisplayTypeSummary();
+                                  ms_a = pa->DisplayTypeSummary();
+                                  ms_b = pb->DisplayTypeSummary();
                               } else if (groupSortAction.method == GroupSortMethod::ByName) {
-                                  ms_a = ProxorGui::profileManager->GetProfile(a)->summary_name;
-                                  ms_b = ProxorGui::profileManager->GetProfile(b)->summary_name;
+                                  ms_a = pa->summary_name;
+                                  ms_b = pb->summary_name;
                               } else if (groupSortAction.method == GroupSortMethod::ByAddress) {
-                                  ms_a = ProxorGui::profileManager->GetProfile(a)->DisplayAddressSummary();
-                                  ms_b = ProxorGui::profileManager->GetProfile(b)->DisplayAddressSummary();
-                              } else if (groupSortAction.method == GroupSortMethod::ByLatency) {
-                                  ms_a = ProxorGui::profileManager->GetProfile(a)->full_test_report;
-                                  ms_b = ProxorGui::profileManager->GetProfile(b)->full_test_report;
+                                  ms_a = pa->DisplayAddressSummary();
+                                  ms_b = pb->DisplayAddressSummary();
                               }
-                              auto get_latency_for_sort = [](int id) {
-                                  auto i = ProxorGui::profileManager->GetProfile(id)->latency;
-                                  if (i == 0) i = 100000;
-                                  if (i < 0) i = 99999;
-                                  return i;
-                              };
-                              if (groupSortAction.descending) {
-                                  if (groupSortAction.method == GroupSortMethod::ByLatency) {
-                                      if (ms_a.isEmpty() && ms_b.isEmpty()) {
-                                          // compare latency if full_test_report is empty
-                                          return get_latency_for_sort(a) > get_latency_for_sort(b);
-                                      }
-                                  }
-                                  return ms_a > ms_b;
-                              } else {
-                                  if (groupSortAction.method == GroupSortMethod::ByLatency) {
-                                      auto int_a = ProxorGui::profileManager->GetProfile(a)->latency;
-                                      auto int_b = ProxorGui::profileManager->GetProfile(b)->latency;
-                                      if (ms_a.isEmpty() && ms_b.isEmpty()) {
-                                          // compare latency if full_test_report is empty
-                                          return get_latency_for_sort(a) < get_latency_for_sort(b);
-                                      }
-                                  }
-                                  return ms_a < ms_b;
-                              }
+                              return groupSortAction.descending ? ms_a > ms_b : ms_a < ms_b;
                           });
                 if (groupSortAction.save_sort) {
                     group->order = orderedIds;
@@ -3564,8 +3537,7 @@ void MainWindow::on_menu_scan_qr_triggered() {
     }
 
     if (SelectScreenCaptureBackend(CurrentPlatformEnvironment()) == ScreenCaptureBackend::Portal) {
-        const bool wasVisible = isVisible();
-        hide();
+        const bool wasVisible = hideForScreenScan();
         QTimer::singleShot(400, this, [this, cap, offerAlternatives, wasVisible] {
             ProxorDesktop::TakeScreenshot(QString(), this, [this, cap, offerAlternatives, wasVisible](const ProxorDesktop::ScreenshotResult &r) {
                 if (wasVisible) show();
@@ -3597,8 +3569,7 @@ void MainWindow::on_menu_scan_qr_triggered() {
 
     // Let the window disappear from the screenshot without blocking the event loop, and only bring it back
     // if it was visible before (a window hidden in the tray stays hidden).
-    const bool wasVisible = isVisible();
-    hide();
+    const bool wasVisible = hideForScreenScan();
     QTimer::singleShot(400, this, [this, cap, wasVisible] {
         // Primary screen first, then every other screen.
         QList<QScreen *> screens = QGuiApplication::screens();

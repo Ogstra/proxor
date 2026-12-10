@@ -3,6 +3,7 @@
 #include "fmt/Preset.hpp"
 
 #include <QFile>
+#include <QSaveFile>
 #include <QDir>
 #include <QApplication>
 #include <QCoreApplication>
@@ -197,11 +198,13 @@ namespace ProxorGui_ConfigItem {
         auto changed = last_save_content != save_content;
         last_save_content = save_content;
 
-        QFile file;
-        file.setFileName(fn);
-        file.open(QIODevice::ReadWrite | QIODevice::Truncate);
-        file.write(save_content);
-        file.close();
+        // Written to a temporary file and renamed over the old one: a crash, power loss or full disk in the
+        // middle of a save leaves the previous settings and profiles intact instead of a truncated file.
+        QSaveFile file(fn);
+        file.setDirectWriteFallback(true); // a target that cannot be replaced atomically is still written
+        if (!file.open(QIODevice::WriteOnly) || file.write(save_content) != save_content.size() || !file.commit()) {
+            qWarning() << "Could not save" << fn << file.errorString();
+        }
 
         return changed;
     }
@@ -284,6 +287,7 @@ namespace ProxorGui {
         _add(new configItem("remember_id", &remember_id, itemType::integer));
         _add(new configItem("remember_enable", &remember_enable, itemType::boolean));
         _add(new configItem("language", &language, itemType::integer));
+        _add(new configItem("ui_language", &ui_language, itemType::string));
         _add(new configItem("spmode2", &remember_spmode, itemType::stringList));
         _add(new configItem("skip_cert", &skip_cert, itemType::boolean));
         _add(new configItem("hk_mw", &hotkey_mainwindow, itemType::string));
@@ -307,6 +311,7 @@ namespace ProxorGui {
         _add(new configItem("sp_format", &system_proxy_format, itemType::string));
         _add(new configItem("sub_clear", &sub_clear, itemType::boolean));
         _add(new configItem("sub_insecure", &sub_insecure, itemType::boolean));
+        _add(new configItem("import_custom_config", &import_custom_config, itemType::integer));
         _add(new configItem("sub_auto_update", &sub_auto_update, itemType::integer));
         _add(new configItem("sub_update_on_start", &sub_update_on_start, itemType::boolean));
         _add(new configItem("check_update_on_start", &check_update_on_start, itemType::boolean));
@@ -430,15 +435,14 @@ namespace ProxorGui {
     // preset routing
     Routing::Routing(int preset) : JsonStore() {
         if (preset == 1) {
-            direct_ip =
-                "geoip:cn\n"
-                "geoip:private";
-            direct_domain = "geosite:cn";
+            // The core has no geoip/geosite databases (removed in sing-box 1.12), so the preset keeps
+            // to what it can match: private and LAN addresses, plus a few telemetry domains.
+            direct_ip = "geoip:private";
+            direct_domain = "";
             proxy_ip = "";
             proxy_domain = "";
             block_ip = "";
             block_domain =
-                "geosite:category-ads-all\n"
                 "domain:appcenter.ms\n"
                 "domain:firebase.io\n"
                 "domain:crashlytics.com\n";

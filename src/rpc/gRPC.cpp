@@ -15,6 +15,7 @@
 #include <QtEndian>
 #include <QThread>
 #include <QMutex>
+#include <QSemaphore>
 #include <QAbstractNetworkCache>
 
 namespace QtGrpc {
@@ -175,18 +176,17 @@ namespace QtGrpc {
 
             QByteArray responseArray;
             QNetworkReply::NetworkError err;
-            QMutex lock;
-            lock.lock();
+            // Signalled from the network thread: a QMutex must be unlocked by the thread that locked it.
+            QSemaphore done;
 
             runOnUiThread(
                 [&] {
                     err = call(methodName, serviceName, requestArray, responseArray, timeout_ms);
-                    lock.unlock();
+                    done.release();
                 },
                 nm);
 
-            lock.lock();
-            lock.unlock();
+            done.acquire();
             // qDebug() << "rsp err" << err;
             // qDebug() << "rsp array" << responseArray;
 

@@ -21,6 +21,9 @@
 #ifdef Q_OS_WIN
 #include "sys/windows/guihelper.h"
 #endif
+#ifdef Q_OS_MACOS
+#include "ui/mac/MacPlatform.h"
+#endif
 
 namespace {
 bool isRegionalIndicator(uint cp) {
@@ -69,7 +72,7 @@ QString QStringList2Command(const QStringList &list) {
 }
 
 QString GetQueryValue(const QUrlQuery &q, const QString &key, const QString &def) {
-    auto a = q.queryItemValue(key);
+    auto a = q.queryItemValue(key, QUrl::FullyDecoded); // "%2B", "%26", "%25" are part of the value
     if (a.isEmpty()) {
         return def;
     }
@@ -259,6 +262,9 @@ int MessageBoxInfo(const QString &title, const QString &text) {
 }
 
 void ActivateWindow(QWidget *w) {
+#ifdef Q_OS_MACOS
+    ProxorMac::ActivateApp();
+#endif
     w->setWindowState(w->windowState() & ~Qt::WindowMinimized);
     w->setVisible(true);
 #ifdef Q_OS_WIN

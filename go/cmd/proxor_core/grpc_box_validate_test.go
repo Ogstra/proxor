@@ -26,8 +26,8 @@ func TestPhase10ValidateMatrix(t *testing.T) {
 	}
 	slices.Sort(names)
 
-	if len(names) != 9 {
-		t.Fatalf("expected 9 fixtures, got %d", len(names))
+	if len(names) != 10 {
+		t.Fatalf("expected 10 fixtures, got %d", len(names))
 	}
 
 	srv := &server{}
@@ -44,7 +44,7 @@ func TestPhase10ValidateMatrix(t *testing.T) {
 				t.Fatalf("validate %s: %v", name, err)
 			}
 			if got := resp.GetError(); got != "" {
-				if (name == "hysteria2.json" || name == "tuic.json") && strings.Contains(got, "QUIC is not included in this build") {
+				if (name == "hysteria2.json" || name == "hysteria2_hop.json" || name == "tuic.json") && strings.Contains(got, "QUIC is not included in this build") {
 					t.Skipf("fixture %s requires with_quic tags: %s", name, got)
 				}
 				t.Fatalf("validate %s returned error: %s", name, got)

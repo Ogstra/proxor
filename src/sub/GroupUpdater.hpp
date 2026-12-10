@@ -11,6 +11,16 @@ namespace ProxorGui_sub {
 
         int gid_add_to = -1; // 导入到指定组 -1 为当前选中组
 
+        // Profiles are collected first and saved by commit(), so a question about them comes before
+        // anything of the import is stored.
+        void add(const std::shared_ptr<ProxorGui::ProxyEntity> &ent);
+        void commit();
+
+        // Imported profiles that carry their own core config (true: it replaces the whole config).
+        QList<QPair<std::shared_ptr<ProxorGui::ProxyEntity>, bool>> customConfig;
+        // Applies Settings > Subscriptions to them; source names the subscription in the question.
+        void resolveCustomConfig(const QString &source);
+
         QList<std::shared_ptr<ProxorGui::ProxyEntity>> updated_order; // 新增的配置，按照导入时处理的先后排序
     };
 

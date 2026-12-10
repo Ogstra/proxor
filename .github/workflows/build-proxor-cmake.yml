@@ -702,6 +702,7 @@ jobs:
               apt-get update
               apt-get install -y --no-install-recommends build-essential cmake ninja-build git unzip \
                 debhelper devscripts qt6-base-dev libqt6svg6-dev qt6-multimedia-dev libqt6widgets6 libgl1-mesa-dev libyaml-cpp-dev \
+                qt6-tools-dev qt6-tools-dev-tools qt6-l10n-tools qt6-translations-l10n \
                 libprotobuf-dev protobuf-compiler pkg-config curl ca-certificates
               go version
               /work/proxor-*/packaging/debian/build-deb.sh --source-root /work/proxor-*
@@ -745,7 +746,7 @@ jobs:
           set -euo pipefail; mkdir -p "$RUNNER_TEMP/rpm-work"
           cp source-input/proxor-*.tar.gz "$RUNNER_TEMP/rpm-work/"
           docker run --rm -v "$PWD:/driver:ro" -v "$RUNNER_TEMP/rpm-work:/work" -w /work fedora@sha256:43b29f65a41eb9c35e1cd5323e3bdf3b655c2357a9f4f1ff2f9c2798e5045d80 bash -ceu '
-            dnf -y install rpm-build cmake ninja-build gcc-c++ golang qt6-qtbase-devel qt6-qtsvg-devel qt6-qtmultimedia-devel yaml-cpp-devel zxing-cpp-devel protobuf-devel curl
+            dnf -y install rpm-build cmake ninja-build gcc-c++ golang qt6-qtbase-devel qt6-qtsvg-devel qt6-qtmultimedia-devel qt6-qttools-devel qt6-linguist qt6-qttranslations yaml-cpp-devel zxing-cpp-devel protobuf-devel curl
             cp -a /driver/packaging /work/packaging; /work/packaging/rpm/build-rpm.sh --source-archive /work/proxor-*.tar.gz
           '
       - name: Smoke installed Fedora RPM
@@ -800,7 +801,7 @@ jobs:
           cat > "$RUNNER_TEMP/render-recipe.sh" <<EOF
           set -eu
           export PATH="/opt/proxor-go/bin:\$PATH"
-          pacman -Syu --noconfirm --needed base-devel cmake ninja go namcap git protobuf qt6-base qt6-svg qt6-multimedia qt6-multimedia-ffmpeg yaml-cpp zxing-cpp
+          pacman -Syu --noconfirm --needed base-devel cmake ninja go namcap git protobuf qt6-base qt6-svg qt6-multimedia qt6-multimedia-ffmpeg qt6-tools qt6-translations yaml-cpp zxing-cpp
           useradd -m builder
           cp -a /checkout/packaging /work/packaging
           mkdir /work/aur /work/aur-release
@@ -858,7 +859,7 @@ jobs:
       - name: Install Homebrew dependencies
         shell: bash
         run: |
-          brew install qtbase qtsvg yaml-cpp zxing-cpp protobuf
+          brew install qtbase qtsvg qttools qttranslations yaml-cpp zxing-cpp protobuf
           brew list --versions qtbase qtsvg yaml-cpp zxing-cpp protobuf abseil
       - name: Download the release geodata
         uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1

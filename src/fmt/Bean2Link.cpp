@@ -4,6 +4,19 @@
 #include <QUrlQuery>
 
 namespace ProxorGui_fmt {
+    namespace {
+        // A literal "+" in a query reads as a space to form decoders (Go's url.ParseQuery, most clients), so a
+        // password such as "a+b" arrived as "a b". Escape it in the query only; userinfo and fragment keep it.
+        QString LinkString(const QUrl &url) {
+            auto link = url.toString(QUrl::FullyEncoded);
+            const int q = link.indexOf(QLatin1Char('?'));
+            if (q < 0) return link;
+            int end = link.indexOf(QLatin1Char('#'), q);
+            if (end < 0) end = link.size();
+            const auto query = link.mid(q, end - q).replace(QLatin1Char('+'), QStringLiteral("%2B"));
+            return link.left(q) + query + link.mid(end);
+        }
+    } // namespace
     QString SocksHttpBean::ToShareLink() {
         QUrl url;
         if (socks_http_type == type_HTTP) { // http
@@ -20,7 +33,7 @@ namespace ProxorGui_fmt {
         if (!password.isEmpty()) url.setPassword(password);
         url.setHost(serverAddress);
         url.setPort(serverPort);
-        return url.toString(QUrl::FullyEncoded);
+        return LinkString(url);
     }
 
     QString TrojanVLESSBean::ToShareLink() {
@@ -73,7 +86,7 @@ namespace ProxorGui_fmt {
         }
 
         url.setQuery(query);
-        return url.toString(QUrl::FullyEncoded);
+        return LinkString(url);
     }
 
     const char* fixShadowsocksUserNameEncodeMagic = "fixShadowsocksUserNameEncodeMagic-holder-for-QUrl";
@@ -100,7 +113,7 @@ namespace ProxorGui_fmt {
         }
         if (!q.isEmpty()) url.setQuery(q);
         //
-        auto link = url.toString(QUrl::FullyEncoded);
+        auto link = LinkString(url);
         link = link.replace(fixShadowsocksUserNameEncodeMagic, method + ":" + QUrl::toPercentEncoding(password));
         return link;
     }
@@ -123,6 +136,8 @@ namespace ProxorGui_fmt {
                 {"tls", stream->security == "tls" ? "tls" : ""},
                 {"sni", stream->sni},
             };
+            if (!stream->alpn.isEmpty()) N["alpn"] = stream->alpn;
+            if (!stream->utlsFingerprint.isEmpty()) N["fp"] = stream->utlsFingerprint;
             return "vmess://" + QJsonObject2QString(N, true).toUtf8().toBase64();
         } else {
             // ducksoft format
@@ -171,7 +186,7 @@ namespace ProxorGui_fmt {
             }
 
             url.setQuery(query);
-            return url.toString(QUrl::FullyEncoded);
+            return LinkString(url);
         }
     }
 
@@ -183,7 +198,7 @@ namespace ProxorGui_fmt {
         url.setHost(serverAddress);
         url.setPort(serverPort);
         if (!name.isEmpty()) url.setFragment(name);
-        return url.toString(QUrl::FullyEncoded);
+        return LinkString(url);
     }
 
     QString QUICBean::ToShareLink() {
@@ -225,7 +240,7 @@ namespace ProxorGui_fmt {
             if (!q.isEmpty()) url.setQuery(q);
             if (!name.isEmpty()) url.setFragment(name);
         }
-        return url.toString(QUrl::FullyEncoded);
+        return LinkString(url);
     }
 
 } // namespace ProxorGui_fmt

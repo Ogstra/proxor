@@ -28,12 +28,15 @@ endforeach()
 # QRegularExpression plus its generated ui_ header -- which is what makes it linkable here
 # standalone.
 find_package(Qt6 REQUIRED COMPONENTS Gui Widgets)
-set(CMAKE_AUTOUIC ON)
 
 add_executable(dialog_update_available_test
     dialog_update_available_test.cpp
     ${CMAKE_CURRENT_LIST_DIR}/../../src/ui/dialog_update_available.cpp
     ${CMAKE_CURRENT_LIST_DIR}/../../src/ui/dialog_update_available.ui)
+# AUTOUIC only on this target: a directory-wide CMAKE_AUTOUIC makes every later target's
+# autogen claim the same ui_dialog_update_available.h, which Ninja rejects as
+# "multiple rules generate" the header.
+set_target_properties(dialog_update_available_test PROPERTIES AUTOUIC ON)
 target_include_directories(dialog_update_available_test PRIVATE
     ${CMAKE_CURRENT_LIST_DIR}/../../src/ui)
 target_link_libraries(dialog_update_available_test PRIVATE
@@ -111,3 +114,11 @@ endif ()
 foreach (_proxor_fragment IN LISTS _proxor_fragments)
     include("${_proxor_fragment}")
 endforeach ()
+
+# UI language choice (Qt Core only): which shipped language a setting and the system's language list pick.
+add_executable(translations_test
+    translations_test.cpp
+    ${CMAKE_CURRENT_LIST_DIR}/../../src/main/Translations.cpp)
+target_include_directories(translations_test PRIVATE ${CMAKE_CURRENT_LIST_DIR}/../../src)
+target_link_libraries(translations_test PRIVATE Qt6::Core Qt6::Test)
+add_test(NAME translations_test COMMAND translations_test)

@@ -12,10 +12,6 @@
                 "tag": "dns-fake",
                 "inet4_range": "198.18.0.0/15",
                 "inet6_range": "fc00::/18"
-            },
-            {
-                "address": "rcode://success",
-                "tag": "dns-block"
             }
         ],
         "rules": [
@@ -24,13 +20,15 @@
                     32,
                     33
                 ],
-                "server": "dns-block"
+                "action": "predefined",
+                "rcode": "NOERROR"
             },
             {
                 "domain_suffix": [
                     ".lan"
                 ],
-                "server": "dns-block"
+                "action": "predefined",
+                "rcode": "NOERROR"
             },
             {
                 "process_name": [
@@ -60,7 +58,6 @@
             "strict_route": %STRICT_ROUTE%,
             "stack": "%STACK%",
             "endpoint_independent_nat": true,
-            "sniff": false,
             "route_exclude_address": %ROUTE_EXCLUDE_ADDRESSES%
         }
     ],
