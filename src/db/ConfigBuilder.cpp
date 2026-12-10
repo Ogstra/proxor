@@ -1051,8 +1051,12 @@ namespace ProxorGui {
         // auth
         QString socks_user_pass;
         if (dataStore->inbound_auth->NeedAuth()) {
-            socks_user_pass = R"( "username": "%1", "password": "%2", )";
-            socks_user_pass = socks_user_pass.arg(dataStore->inbound_auth->username, dataStore->inbound_auth->password);
+            // Serialized, not pasted: a quote or backslash in either value would otherwise break the JSON
+            // (or add fields to the outbound).
+            const QJsonObject auth{{"username", dataStore->inbound_auth->username},
+                                   {"password", dataStore->inbound_auth->password}};
+            socks_user_pass = QJsonObject2QString(auth, true);
+            socks_user_pass = socks_user_pass.mid(1, socks_user_pass.size() - 2) + ",";
         }
 
         const auto tunAddresses = QJsonArray2QStringCompact(BuildTunAddressArray(TunIncludesIpv6()));
@@ -1085,6 +1089,31 @@ namespace ProxorGui {
                           .replace("%FINAL_OUT%", no_match_out)
                           .replace("%FAKE_DNS_INBOUND%", dataStore->fake_dns ? "tun-in" : "empty")
                           .replace("%PORT%", Int2String(dataStore->inbound_socks_port));
+        // DNS strategies: sing-box takes them on dns and on DNS rules, not on typed servers, so they are applied
+        // here (the template routes everything but the core's own lookups to the first server, dns-remote).
+        const auto &remoteStrategy = dataStore->routing->remote_dns_strategy;
+        const auto &directStrategy = dataStore->routing->direct_dns_strategy;
+        if (!remoteStrategy.isEmpty() || !directStrategy.isEmpty()) {
+            QJsonParseError parseError{};
+            auto doc = QJsonDocument::fromJson(config.toUtf8(), &parseError);
+            if (parseError.error == QJsonParseError::NoError && doc.isObject()) {
+                auto root = doc.object();
+                auto dns = root["dns"].toObject();
+                if (!remoteStrategy.isEmpty()) dns["strategy"] = remoteStrategy;
+                if (!directStrategy.isEmpty()) {
+                    auto rules = dns["rules"].toArray();
+                    for (auto &&value: rules) {
+                        auto rule = value.toObject();
+                        if (rule["server"].toString() != "dns-direct") continue;
+                        rule["strategy"] = directStrategy;
+                        value = rule;
+                    }
+                    dns["rules"] = rules;
+                }
+                root["dns"] = dns;
+                config = QJsonObject2QString(root, false);
+            }
+        }
         // write config
         QFile file;
         file.setFileName(QFileInfo(configFn).fileName());
