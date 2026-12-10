@@ -25,7 +25,10 @@ namespace ProxorGui_fmt {
         serverPort = url.port();
         username = url.userName();
         password = url.password();
-        if (serverPort == -1) serverPort = socks_http_type == type_HTTP ? 443 : 1080;
+        if (serverPort == -1) {
+            if (socks_http_type != type_HTTP) serverPort = 1080;
+            else serverPort = link.startsWith("https") ? 443 : 80;
+        }
 
         // v2rayN fmt
         if (password.isEmpty() && !username.isEmpty()) {
