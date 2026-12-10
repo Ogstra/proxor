@@ -14,15 +14,18 @@ private slots:
         QVERIFY(ProfileJsonHasCustomCoreConfig("custom", QJsonObject{{"core", "internal-full"}, {"cs", "{}"}}));
         QVERIFY(!ProfileJsonHasCustomCoreConfig("custom", QJsonObject{{"core", "internal"}, {"cs", "{}"}}));
     }
-    void stripsCustomConfig() {
-        QJsonObject p{{"addr", "a.example"}, {"c_cfg", "{}"}, {"c_out", "{}"}};
-        QVERIFY(StripCustomCoreConfig("vless", p));
-        QCOMPARE(p, (QJsonObject{{"addr", "a.example"}}));
-        QVERIFY(!ProfileJsonHasCustomCoreConfig("vless", p));
+    void questionSaysSourceAndCount() {
+        QVERIFY(ImportedCustomConfigQuestion("My VPN", 3, 20).startsWith("Subscription \"My VPN\" has 3 profiles of its 20 with"));
+        QVERIFY(ImportedCustomConfigQuestion("", 1, 1).startsWith("This import has its only profile with"));
+        QVERIFY(ImportedCustomConfigQuestion(" ", 4, 4).startsWith("This import has all 4 of its profiles with"));
+        QVERIFY(ImportedCustomConfigQuestion("S", 1, 5).startsWith("Subscription \"S\" has 1 profile of its 5 with"));
     }
-    void fullConfigIsDropped() {
-        QJsonObject p{{"core", "internal-full"}, {"cs", "{}"}};
-        QVERIFY(!StripCustomCoreConfig("custom", p));
+    void logUsesPluralsAndSkipsZero() {
+        QCOMPARE(ImportedCustomConfigLog(0, 0), QString());
+        QCOMPARE(ImportedCustomConfigLog(1, 0), QString("Import: Removed the custom core config of 1 profile (Settings > Subscriptions)."));
+        QCOMPARE(ImportedCustomConfigLog(0, 1), QString("Import: Left out 1 profile that replaces the whole core config (Settings > Subscriptions)."));
+        QCOMPARE(ImportedCustomConfigLog(2, 3),
+                 QString("Import: Removed the custom core config of 2 profiles and left out 3 profiles that replace the whole core config (Settings > Subscriptions)."));
     }
     void policyDefaultsToRemove() {
         QCOMPARE(ImportedCustomConfigPolicyFromInt(0), ImportedCustomConfigPolicy::Remove);

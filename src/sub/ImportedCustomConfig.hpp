@@ -1,7 +1,9 @@
 #pragma once
 
+#include <QCoreApplication>
 #include <QJsonObject>
 #include <QString>
+#include <QStringList>
 
 namespace ProxorGui_sub {
     // What to do with a core configuration that an imported profile brings along. A proxor:// link or a
@@ -33,12 +35,45 @@ namespace ProxorGui_sub {
                ProfileJsonIsFullCoreConfig(type, profile);
     }
 
-    // Removes the custom core configuration. Returns false when nothing of the profile is left to import
-    // (a full core config replacement), so the caller drops it.
-    inline bool StripCustomCoreConfig(const QString &type, QJsonObject &profile) {
-        if (ProfileJsonIsFullCoreConfig(type, profile)) return false;
-        profile.remove(QLatin1String("c_cfg"));
-        profile.remove(QLatin1String("c_out"));
-        return true;
+    // Where the choice lives in the app, for messages that point to it.
+    inline QString ImportedCustomConfigSettingPath() {
+        return QCoreApplication::translate("ImportedCustomConfig", "Settings > Subscriptions");
+    }
+
+    inline QString CountProfiles(int n) {
+        return n == 1 ? QCoreApplication::translate("ImportedCustomConfig", "1 profile")
+                      : QCoreApplication::translate("ImportedCustomConfig", "%1 profiles").arg(n);
+    }
+
+    // The question asked before the import is saved. source is the subscription name, or empty for
+    // links pasted or opened by hand.
+    inline QString ImportedCustomConfigQuestion(const QString &source, int withCustomConfig, int total) {
+        const auto what = source.trimmed().isEmpty()
+                              ? QCoreApplication::translate("ImportedCustomConfig", "This import")
+                              : QCoreApplication::translate("ImportedCustomConfig", "Subscription \"%1\"").arg(source.trimmed());
+        const auto count = withCustomConfig == total
+                               ? (total == 1 ? QCoreApplication::translate("ImportedCustomConfig", "its only profile")
+                                             : QCoreApplication::translate("ImportedCustomConfig", "all %1 of its profiles").arg(total))
+                               : QCoreApplication::translate("ImportedCustomConfig", "%1 of its %2").arg(CountProfiles(withCustomConfig)).arg(total);
+        return QCoreApplication::translate("ImportedCustomConfig",
+                                           "%1 has %2 with their own core configuration. It is merged into the whole "
+                                           "configuration when you connect and can open local proxy ports, expose the control "
+                                           "API, change routing and DNS, or write files.\n\n"
+                                           "Keep it only if you trust where these profiles come from.")
+            .arg(what, count);
+    }
+
+    // The log line after removing it; empty when nothing was removed.
+    inline QString ImportedCustomConfigLog(int removed, int dropped) {
+        QStringList parts;
+        if (removed > 0)
+            parts += QCoreApplication::translate("ImportedCustomConfig", "removed the custom core config of %1").arg(CountProfiles(removed));
+        if (dropped > 0)
+            parts += dropped == 1 ? QCoreApplication::translate("ImportedCustomConfig", "left out 1 profile that replaces the whole core config")
+                                  : QCoreApplication::translate("ImportedCustomConfig", "left out %1 profiles that replace the whole core config").arg(dropped);
+        if (parts.isEmpty()) return {};
+        auto line = parts.join(QCoreApplication::translate("ImportedCustomConfig", " and "));
+        line[0] = line[0].toUpper();
+        return QCoreApplication::translate("ImportedCustomConfig", "Import: %1 (%2).").arg(line, ImportedCustomConfigSettingPath());
     }
 } // namespace ProxorGui_sub
