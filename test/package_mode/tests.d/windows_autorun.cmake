@@ -11,3 +11,9 @@ add_executable(windows_proxy_bypass_test ${CMAKE_CURRENT_LIST_DIR}/../windows_pr
 target_include_directories(windows_proxy_bypass_test PRIVATE ${PROXOR_SRC})
 target_link_libraries(windows_proxy_bypass_test PRIVATE Qt6::Core Qt6::Test)
 add_test(NAME windows_proxy_bypass_test COMMAND windows_proxy_bypass_test)
+
+# Proxor's block in the Windows hosts file (header-only, runs on every OS).
+add_executable(hosts_block_test ${CMAKE_CURRENT_LIST_DIR}/../hosts_block_test.cpp)
+target_include_directories(hosts_block_test PRIVATE ${PROXOR_SRC})
+target_link_libraries(hosts_block_test PRIVATE Qt6::Core Qt6::Test)
+add_test(NAME hosts_block_test COMMAND hosts_block_test)

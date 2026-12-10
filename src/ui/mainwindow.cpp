@@ -30,6 +30,7 @@
 #include "ui/dialog_update_available.h"
 #include <QSaveFile>
 #endif
+#include "platform/HostsBlock.hpp"
 #include "platform/PlatformCapabilitiesApp.hpp"
 #include "platform/HotkeyReport.hpp"
 #include "platform/QrScanPolicy.hpp"
@@ -205,8 +206,8 @@ QUrl maintainerUrl() {
 }
 
 #ifdef Q_OS_WIN
-constexpr auto kProxorHostsBegin = "# BEGIN PROXOR HOSTS";
-constexpr auto kProxorHostsEnd = "# END PROXOR HOSTS";
+using ProxorPlatform::kProxorHostsBegin;
+using ProxorPlatform::kProxorHostsEnd;
 
 QString windowsHostsPath() {
     const auto systemRoot = qEnvironmentVariable("SystemRoot", "C:\\Windows");
@@ -221,24 +222,8 @@ bool isValidHostsLabel(const QString &host) {
     return true;
 }
 
-QString removeProxorHostsBlock(QString text) {
-    text.replace("\r\n", "\n").replace('\r', '\n');
-    QStringList kept;
-    bool inBlock = false;
-    for (const auto &line: text.split('\n')) {
-        const auto trimmed = line.trimmed();
-        if (trimmed == kProxorHostsBegin) {
-            inBlock = true;
-            continue;
-        }
-        if (trimmed == kProxorHostsEnd) {
-            inBlock = false;
-            continue;
-        }
-        if (!inBlock) kept += line;
-    }
-    while (!kept.isEmpty() && kept.last().trimmed().isEmpty()) kept.removeLast();
-    return kept.join("\r\n");
+QString removeProxorHostsBlock(const QString &text) {
+    return ProxorPlatform::RemoveProxorHostsBlock(text);
 }
 
 QString buildProxorHostsBlock() {
