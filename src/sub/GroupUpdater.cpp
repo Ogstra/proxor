@@ -766,6 +766,7 @@ namespace ProxorGui_sub {
                     auto bean = ent->QUICBean();
 
                     bean->hopPort = Node2QString(proxy["ports"]);
+                    if (const auto interval = Node2Int(proxy["hop-interval"]); interval > 0) bean->hopInterval = interval; // seconds
 
                     bean->allowInsecure = Node2Bool(proxy["skip-cert-verify"]);
                     bean->caText = Node2QString(proxy["ca-str"]);
