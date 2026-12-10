@@ -295,4 +295,12 @@ void SetDockIconVisible(bool visible) {
     if (visible) [NSApp activateIgnoringOtherApps:YES];
 }
 
+void ActivateApp() {
+    if (NSApp.activationPolicy != NSApplicationActivationPolicyRegular)
+        [NSApp setActivationPolicy:NSApplicationActivationPolicyRegular];
+    // A status-item menu or a global hotkey does not activate the app: without this a restored
+    // window comes back behind the frontmost app.
+    [NSApp activateIgnoringOtherApps:YES];
+}
+
 }

@@ -204,6 +204,10 @@ private slots:
 private:
     Ui::MainWindow *ui;
     QSystemTrayIcon *tray;
+    // The window is hidden for a moment so a screen QR scan does not capture it: not a close to the
+    // tray, so the macOS Dock icon must not go away and come back.
+    bool hidden_for_screen_scan = false;
+    bool hideForScreenScan();
 #ifdef Q_OS_MACOS
     ProxorMac::StatusItem *mac_status_item = nullptr;
     QMenu *mac_tray_menu = nullptr;

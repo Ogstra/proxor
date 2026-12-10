@@ -1598,8 +1598,18 @@ void MainWindow::hideEvent(QHideEvent *event) {
     update_connection_statistics_polling_state();
 #ifdef Q_OS_MACOS
     // Closed to the menu bar: no Dock icon. A minimized window keeps it, since it lives in the Dock.
-    if (!isMinimized() && mac_status_item != nullptr && mac_status_item->isVisible()) ProxorMac::SetDockIconVisible(false);
+    if (!hidden_for_screen_scan && !isMinimized() && mac_status_item != nullptr && mac_status_item->isVisible()) ProxorMac::SetDockIconVisible(false);
 #endif
+}
+
+// Returns whether the window was on screen. A minimized window or one in the tray is not in the
+// screenshot, so it is left as it is (hiding a minimized window would drop it from the Dock/taskbar).
+bool MainWindow::hideForScreenScan() {
+    if (!isVisible() || isMinimized()) return false;
+    hidden_for_screen_scan = true;
+    hide();
+    hidden_for_screen_scan = false;
+    return true;
 }
 
 MainWindow::~MainWindow() {
@@ -3564,8 +3574,7 @@ void MainWindow::on_menu_scan_qr_triggered() {
     }
 
     if (SelectScreenCaptureBackend(CurrentPlatformEnvironment()) == ScreenCaptureBackend::Portal) {
-        const bool wasVisible = isVisible();
-        hide();
+        const bool wasVisible = hideForScreenScan();
         QTimer::singleShot(400, this, [this, cap, offerAlternatives, wasVisible] {
             ProxorDesktop::TakeScreenshot(QString(), this, [this, cap, offerAlternatives, wasVisible](const ProxorDesktop::ScreenshotResult &r) {
                 if (wasVisible) show();
@@ -3597,8 +3606,7 @@ void MainWindow::on_menu_scan_qr_triggered() {
 
     // Let the window disappear from the screenshot without blocking the event loop, and only bring it back
     // if it was visible before (a window hidden in the tray stays hidden).
-    const bool wasVisible = isVisible();
-    hide();
+    const bool wasVisible = hideForScreenScan();
     QTimer::singleShot(400, this, [this, cap, wasVisible] {
         // Primary screen first, then every other screen.
         QList<QScreen *> screens = QGuiApplication::screens();
