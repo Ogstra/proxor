@@ -4,6 +4,7 @@ import (
 	"context"
 	"net"
 	"net/http"
+	"sync"
 
 	"github.com/Ogstra/proxorlib/proxor_common"
 	"github.com/Ogstra/proxorlib/proxor_log"
@@ -12,8 +13,20 @@ import (
 	boxmain "proxor_core/boxmain"
 )
 
-var instance *box.Box
-var instance_cancel context.CancelFunc
+// instance is written by Start/Stop and read by concurrent gRPC calls (tests, stats, connections) and
+// by the dial helpers, so every access goes through instanceMu. Start and Stop hold it for their whole
+// run; readers take a snapshot with currentInstance.
+var (
+	instanceMu      sync.RWMutex
+	instance        *box.Box
+	instance_cancel context.CancelFunc
+)
+
+func currentInstance() *box.Box {
+	instanceMu.RLock()
+	defer instanceMu.RUnlock()
+	return instance
+}
 
 func setupCore(disableColor bool) {
 	boxmain.SetDisableColor(disableColor)
@@ -23,14 +36,17 @@ func setupCore(disableColor bool) {
 	// duplicate lines: once via the platform writer (stdout) and once via the
 	// regular logger (stderr). Thunder uses the same approach.
 	proxor_common.GetCurrentInstance = func() interface{} {
-		return instance
+		if i := currentInstance(); i != nil {
+			return i
+		}
+		return nil // an untyped nil, not a nil *box.Box in an interface
 	}
 	proxor_common.DialContext = func(ctx context.Context, specifiedInstance interface{}, network, addr string) (net.Conn, error) {
 		if i, ok := specifiedInstance.(*box.Box); ok {
 			return boxapi.DialContext(ctx, i, network, addr)
 		}
-		if instance != nil {
-			return boxapi.DialContext(ctx, instance, network, addr)
+		if i := currentInstance(); i != nil {
+			return boxapi.DialContext(ctx, i, network, addr)
 		}
 		return proxor_common.DialContextSystem(ctx, network, addr)
 	}
@@ -38,8 +54,8 @@ func setupCore(disableColor bool) {
 		if i, ok := specifiedInstance.(*box.Box); ok {
 			return boxapi.DialUDP(ctx, i)
 		}
-		if instance != nil {
-			return boxapi.DialUDP(ctx, instance)
+		if i := currentInstance(); i != nil {
+			return boxapi.DialUDP(ctx, i)
 		}
 		return proxor_common.DialUDPSystem(ctx)
 	}
@@ -47,6 +63,6 @@ func setupCore(disableColor bool) {
 		if i, ok := specifiedInstance.(*box.Box); ok {
 			return boxapi.CreateProxyHttpClient(i)
 		}
-		return boxapi.CreateProxyHttpClient(instance)
+		return boxapi.CreateProxyHttpClient(currentInstance())
 	}
 }
