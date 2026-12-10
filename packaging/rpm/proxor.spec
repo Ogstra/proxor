@@ -9,7 +9,7 @@ License:        GPL-3.0-or-later
 URL:            https://github.com/Ogstra/proxor
 Source0:        proxor-%{version}.tar.gz
 BuildArch:       x86_64
-BuildRequires:   cmake ninja-build gcc-c++ golang qt6-qtbase-devel qt6-qtsvg-devel qt6-qtmultimedia-devel yaml-cpp-devel zxing-cpp-devel protobuf-devel
+BuildRequires:   cmake ninja-build gcc-c++ golang qt6-qtbase-devel qt6-qtsvg-devel qt6-qtmultimedia-devel qt6-qttools-devel qt6-linguist qt6-qttranslations yaml-cpp-devel zxing-cpp-devel protobuf-devel
 # Qt Svg is reached through its image format and icon engine plugins, so the linker drops
 # the library as unneeded and no automatic dependency is generated for it. Without it the
 # icons do not render at all.
