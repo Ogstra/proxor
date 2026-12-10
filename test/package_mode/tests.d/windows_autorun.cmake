@@ -17,3 +17,9 @@ add_executable(hosts_block_test ${CMAKE_CURRENT_LIST_DIR}/../hosts_block_test.cp
 target_include_directories(hosts_block_test PRIVATE ${PROXOR_SRC})
 target_link_libraries(hosts_block_test PRIVATE Qt6::Core Qt6::Test)
 add_test(NAME hosts_block_test COMMAND hosts_block_test)
+
+# Windows command-line quoting for elevated launches (header-only, runs on every OS).
+add_executable(windows_command_line_test ${CMAKE_CURRENT_LIST_DIR}/../windows_command_line_test.cpp)
+target_include_directories(windows_command_line_test PRIVATE ${PROXOR_SRC})
+target_link_libraries(windows_command_line_test PRIVATE Qt6::Core Qt6::Test)
+add_test(NAME windows_command_line_test COMMAND windows_command_line_test)
