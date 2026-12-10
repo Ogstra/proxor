@@ -755,17 +755,8 @@ namespace ProxorGui {
         } else {
             dnsServers.append(directObj);
         }
-        dnsRules.append(QJsonObject{
-            {"outbound", "any"},
-            {"server", "dns-direct"},
-        });
-
-        // block
-        if (!status->forTest)
-            dnsServers += QJsonObject{
-                {"tag", "dns-block"},
-                {"address", "rcode://success"},
-            };
+        // Proxy server names are resolved through route.default_domain_resolver (dns-direct); the legacy
+        // {"outbound": "any"} DNS rule that did this is deprecated in sing-box 1.12 and removed in 1.14.
 
         // Fakedns
         if (dataStore->fake_dns && UseInternalTun() && dataStore->spmode_vpn && !status->forTest) {
@@ -825,14 +816,18 @@ namespace ProxorGui {
         add_rule_dns(status->domainListDNSDirect, "dns-direct");
 
         // built-in rules
+        // Answered locally with an empty NOERROR, as the legacy "rcode://success" server did (deprecated in
+        // sing-box 1.12, removed in 1.14).
         if (!status->forTest) {
             dnsRules += QJsonObject{
                 {"query_type", QJsonArray{32, 33}},
-                {"server", "dns-block"},
+                {"action", "predefined"},
+                {"rcode", "NOERROR"},
             };
             dnsRules += QJsonObject{
                 {"domain_suffix", ".lan"},
-                {"server", "dns-block"},
+                {"action", "predefined"},
+                {"rcode", "NOERROR"},
             };
         }
 
