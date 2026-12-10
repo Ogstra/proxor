@@ -206,9 +206,11 @@ namespace Qv2ray::components::proxy {
             entryAddr = entries.data();
             ret = RasEnumEntries(nullptr, nullptr, entryAddr, &size, &count);
         }
+        // Without the RAS service there are no dial-up connectoids to update: keep going, so the LAN setting
+        // above is still announced to running apps below (returning here left them on the old proxy).
         if (ERROR_SUCCESS != ret) {
-            LOG("Failed to list entry names");
-            return false;
+            LOG("Failed to list entry names, GLE=" + QSTRN(ret));
+            count = 0;
         }
 
         // Set proxy for each connectoid.
@@ -261,12 +263,11 @@ namespace Qv2ray::components::proxy {
                   .replace("{socks_port}", Int2String(socksPort));
         //
         LOG("Windows proxy string: " + str);
-        auto proxyStrW = new WCHAR[str.length() + 1];
-        wcscpy(proxyStrW, str.toStdWString().c_str());
+        std::wstring proxyStrW = str.toStdWString();
         //
         __QueryProxyOptions();
 
-        if (!__SetProxyOptions(proxyStrW, false)) {
+        if (!__SetProxyOptions(proxyStrW.data(), false)) {
             LOG("Failed to set proxy.");
         }
 
