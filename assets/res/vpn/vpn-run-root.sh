@@ -6,7 +6,7 @@ CONFIG_PATH=${2:?missing config path}
 TUN_NAME=${3:-}
 SOCKS_PORT=${4:-}
 
-if [ "$EUID" -ne 0 ]; then
+if [ "$(id -u)" -ne 0 ]; then
   echo "[Warning] Tun script not running as root"
 fi
 
