@@ -28,8 +28,8 @@ PackageUpdateDecision DecidePackageUpdate(PackageMode mode) {
         case PackageMode::MacApp:
             // No in-app self-update on macOS (ad-hoc signed, not notarized).
             return {true, false, false, false,
-                    QCoreApplication::translate("PackagePolicy", "Download %1 from the release page, quit Proxor, and replace "
-                                                               "Proxor.app in your Applications folder with the one inside the zip.")};
+                    QCoreApplication::translate("PackagePolicy",
+                                                "Download %1 from the release page, quit Proxor, and replace Proxor.app in your Applications folder with the one inside the zip.")};
         case PackageMode::AppImage:
             // The AppImage updates itself by replacing the file $APPIMAGE points at;
             // it never launches the archive-only ./updater.
