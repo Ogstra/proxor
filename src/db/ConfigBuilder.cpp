@@ -509,8 +509,12 @@ namespace ProxorGui {
             }
 
             // common
-            // apply domain_strategy
-            outbound["domain_strategy"] = dataStore->routing->outbound_domain_strategy;
+            // apply domain_strategy: sing-box 1.12 moved it from the outbound into domain_resolver (the legacy
+            // field goes away in 1.14). Without a strategy route.default_domain_resolver applies.
+            if (!dataStore->routing->outbound_domain_strategy.isEmpty()) {
+                outbound["domain_resolver"] = QJsonObject{{"server", "dns-direct"},
+                                                          {"strategy", dataStore->routing->outbound_domain_strategy}};
+            }
             // apply mux
             if (!muxApplied && needMux) {
                 auto muxObj = QJsonObject{
