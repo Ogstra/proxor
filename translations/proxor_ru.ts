@@ -56,7 +56,7 @@
     </message>
     <message>
         <source>Concurrent</source>
-        <translation>Параллельно</translation>
+        <translation>Потоков</translation>
     </message>
     <message>
         <source>HTTP Test URL</source>
@@ -196,7 +196,7 @@
     </message>
     <message>
         <source>Enable</source>
-        <translation>Включить</translation>
+        <translation>Включено</translation>
     </message>
     <message>
         <source>Interval (minute, invalid if less than 30)</source>
@@ -272,11 +272,11 @@
     </message>
     <message>
         <source>Multiplex (mux)</source>
-        <translation>Мультиплекс (mux)</translation>
+        <translation>Мультиплексирование (mux)</translation>
     </message>
     <message>
         <source>concurrency</source>
-        <translation>параллельность</translation>
+        <translation>потоков</translation>
     </message>
     <message>
         <source>Default On</source>
@@ -416,7 +416,7 @@
     </message>
     <message>
         <source>Inbound Auth</source>
-        <translation>Авторизация входящих</translation>
+        <translation>Аутентификация входящих</translation>
     </message>
     <message>
         <source>Username</source>
@@ -650,11 +650,11 @@
     </message>
     <message>
         <source>When enabled, V2Ray will not check the validity of the TLS certificate provided by the remote host (the security is equivalent to plaintext)</source>
-        <translation>Если включено, сертификат TLS удалённого узла не проверяется (по безопасности равно открытому тексту)</translation>
+        <translation>Если включено, сертификат TLS удалённого узла не проверяется (по безопасности это равносильно открытому тексту)</translation>
     </message>
     <message>
         <source>Allow insecure</source>
-        <translation>Разрешить небезопасное</translation>
+        <translation>Не проверять сертификат</translation>
     </message>
     <message>
         <source>Certificate</source>
@@ -674,7 +674,7 @@
     </message>
     <message>
         <source>Reality public key. If not empty, turn TLS into REALITY.</source>
-        <translation>Открытый ключ Reality. Если указан, TLS превращается в REALITY.</translation>
+        <translation>Открытый ключ Reality. Если указан, вместо TLS используется REALITY.</translation>
     </message>
     <message>
         <source>Reality short id. Accept only one value.</source>
@@ -823,7 +823,7 @@
     </message>
     <message>
         <source>Sniff result for destination</source>
-        <translation>Сниффинг как назначение</translation>
+        <translation>Сниффинг как адрес назначения</translation>
     </message>
     <message>
         <source>Domain Strategy</source>
@@ -883,7 +883,7 @@ For more information, see the document &quot;Configuration/DNS&quot;.</source>
     </message>
     <message>
         <source>Final DNS Out</source>
-        <translation>Итоговый исходящий для DNS</translation>
+        <translation>Исходящий для DNS по умолчанию</translation>
     </message>
     <message>
         <source>DNS Object Settings</source>
@@ -1011,7 +1011,7 @@ regexp:^track\.</translation>
     </message>
     <message>
         <source>Bypass LAN</source>
-        <translation>В обход LAN</translation>
+        <translation>В обход локальной сети</translation>
     </message>
     <message>
         <source>Global</source>
@@ -1130,11 +1130,11 @@ regexp:^track\.</translation>
     </message>
     <message>
         <source>Allow Location Access…</source>
-        <translation>Разрешить доступ к геопозиции…</translation>
+        <translation>Разрешить доступ к геолокации…</translation>
     </message>
     <message>
         <source>Open Location Settings…</source>
-        <translation>Открыть настройки геопозиции…</translation>
+        <translation>Открыть настройки геолокации…</translation>
     </message>
     <message>
         <source>Select a target profile for Wi-Fi On-Demand before enabling it.</source>
@@ -1272,7 +1272,7 @@ This needs to be run Proxor with administrator privileges.</source>
     </message>
     <message>
         <source>Whether blacklisted or whitelisted, your traffic will be handled by proxor_core (sing-tun). This is NOT equal to &quot;process mode&quot; of some software.</source>
-        <translation>И в чёрном, и в белом списке трафик обрабатывает proxor_core (sing-tun). Это НЕ то же самое, что «режим процессов» в некоторых программах.</translation>
+        <translation>В режиме и чёрного, и белого списка трафик обрабатывает proxor_core (sing-tun). Это НЕ то же самое, что «режим процессов» в некоторых программах.</translation>
     </message>
     <message>
         <source>Whitelist mode</source>
@@ -1316,7 +1316,7 @@ This needs to be run Proxor with administrator privileges.</source>
     </message>
     <message>
         <source>Installed but not running. Allow Proxor in System Settings &gt; General &gt; Login Items &amp; Extensions, or reinstall.</source>
-        <translation>Установлена, но не запущена. Разрешите Proxor в Системные настройки &gt; Основные &gt; Объекты входа и расширения или переустановите.</translation>
+        <translation>Установлена, но не запущена. Разрешите Proxor в разделе «Системные настройки &gt; Основные &gt; Объекты входа и расширения» или переустановите.</translation>
     </message>
     <message>
         <source>Reinstall</source>
@@ -1516,11 +1516,11 @@ If it still does not work, restart the application with administrator privileges
     </message>
     <message>
         <source>Hop Port</source>
-        <translation>Порты для прыжков</translation>
+        <translation>Порты (port hopping)</translation>
     </message>
     <message>
         <source>Hop Interval (s)</source>
-        <translation>Интервал прыжков (с)</translation>
+        <translation>Интервал смены порта (с)</translation>
     </message>
     <message>
         <source>Heartbeat</source>
@@ -1576,7 +1576,7 @@ If it still does not work, restart the application with administrator privileges
     </message>
     <message>
         <source>Allow Insecure</source>
-        <translation>Разрешить небезопасное</translation>
+        <translation>Не проверять сертификат</translation>
     </message>
     <message>
         <source>UUID cannot be empty.</source>
@@ -1710,14 +1710,14 @@ If it still does not work, restart the application with administrator privileges
     </message>
     <message>
         <source>its only profile</source>
-        <translation>его единственный профиль</translation>
+        <translation>единственный профиль</translation>
     </message>
     <message numerus="yes">
         <source>all %n of its profiles</source>
         <translation>
-            <numerusform>все %n его профиль</numerusform>
-            <numerusform>все %n его профиля</numerusform>
-            <numerusform>все %n его профилей</numerusform>
+            <numerusform>все %n профиль</numerusform>
+            <numerusform>все %n профиля</numerusform>
+            <numerusform>все %n профилей</numerusform>
         </translation>
     </message>
     <message>
@@ -1735,7 +1735,7 @@ Keep it only if you trust where these profiles come from.</source>
     </message>
     <message>
         <source>removed the custom core config of %1</source>
-        <translation>удалена своя конфигурация ядра у %1</translation>
+        <translation>своя конфигурация ядра удалена: %1</translation>
     </message>
     <message>
         <source>left out 1 profile that replaces the whole core config</source>
@@ -1831,15 +1831,15 @@ Keep it only if you trust where these profiles come from.</source>
     <name>MacHelperInstaller</name>
     <message>
         <source>%1 needs an updated Proxor service. Install it now?</source>
-        <translation>Для режима «%1» нужна обновлённая служба Proxor. Установить сейчас?</translation>
+        <translation>%1: нужна обновлённая служба Proxor. Установить сейчас?</translation>
     </message>
     <message>
         <source>%1 needs the Proxor service to be reinstalled. Install it now?</source>
-        <translation>Для режима «%1» нужно переустановить службу Proxor. Установить сейчас?</translation>
+        <translation>%1: нужно переустановить службу Proxor. Установить сейчас?</translation>
     </message>
     <message>
         <source>%1 needs the Proxor service. Install it now?</source>
-        <translation>Для режима «%1» нужна служба Proxor. Установить сейчас?</translation>
+        <translation>%1: нужна служба Proxor. Установить сейчас?</translation>
     </message>
     <message>
         <source>the administrator prompt ended unexpectedly</source>
@@ -1882,7 +1882,7 @@ Keep it only if you trust where these profiles come from.</source>
     </message>
     <message>
         <source>Tun Mode is remembered, but the Proxor service is not running. Allow Proxor in System Settings &gt; General &gt; Login Items &amp; Extensions, or reinstall it from Tun settings. Connecting without Tun.</source>
-        <translation>Режим Tun был включён, но служба Proxor не запущена. Разрешите Proxor в Системные настройки &gt; Основные &gt; Объекты входа и расширения или переустановите её в настройках Tun. Подключение без Tun.</translation>
+        <translation>Режим Tun был включён, но служба Proxor не запущена. Разрешите Proxor в разделе «Системные настройки &gt; Основные &gt; Объекты входа и расширения» или переустановите её в настройках Tun. Подключение без Tun.</translation>
     </message>
     <message>
         <source>Tun Mode is remembered, but the Proxor service on this Mac was installed by another user and does not accept this one yet. Connecting without Tun; turn on Tun Mode to allow this user (one administrator password prompt).</source>
@@ -1914,7 +1914,7 @@ Keep it only if you trust where these profiles come from.</source>
     </message>
     <message>
         <source>System Proxy is remembered, but the Proxor service is not running. Allow Proxor in System Settings &gt; General &gt; Login Items &amp; Extensions, or reinstall it from Tun settings. Connecting without System Proxy.</source>
-        <translation>Системный прокси был включён, но служба Proxor не запущена. Разрешите Proxor в Системные настройки &gt; Основные &gt; Объекты входа и расширения или переустановите её в настройках Tun. Подключение без системного прокси.</translation>
+        <translation>Системный прокси был включён, но служба Proxor не запущена. Разрешите Proxor в разделе «Системные настройки &gt; Основные &gt; Объекты входа и расширения» или переустановите её в настройках Tun. Подключение без системного прокси.</translation>
     </message>
     <message>
         <source>System Proxy is remembered, but the Proxor service on this Mac was installed by another user and does not accept this one yet. Connecting without System Proxy; turn on System Proxy to allow this user (one administrator password prompt).</source>
@@ -1938,7 +1938,7 @@ Keep it only if you trust where these profiles come from.</source>
     </message>
     <message>
         <source>Proxor connected without Tun and System Proxy. To enable them, turn them on in Settings &gt; Tun settings and the System Proxy option.</source>
-        <translation>Proxor подключился без Tun и системного прокси. Чтобы включить их, используйте Настройки &gt; Tun и параметр «Системный прокси».</translation>
+        <translation>Proxor подключился без Tun и системного прокси. Чтобы включить их, используйте раздел «Настройки &gt; Tun» и параметр «Системный прокси».</translation>
     </message>
     <message>
         <source>Proxor connected without System Proxy. To enable it, turn on System Proxy again and install the service when asked.</source>
@@ -1946,7 +1946,7 @@ Keep it only if you trust where these profiles come from.</source>
     </message>
     <message>
         <source>Proxor connected without Tun. To enable it, turn on Tun Mode in Settings &gt; Tun settings.</source>
-        <translation>Proxor подключился без Tun. Чтобы включить его, включите режим Tun в Настройки &gt; Tun.</translation>
+        <translation>Proxor подключился без Tun. Чтобы включить его, включите режим Tun в разделе «Настройки &gt; Tun».</translation>
     </message>
 </context>
 <context>
@@ -2256,7 +2256,7 @@ Keep it only if you trust where these profiles come from.</source>
     </message>
     <message>
         <source>Resolve Domain</source>
-        <translation>Разрешить домен</translation>
+        <translation>Преобразовать домены в IP</translation>
     </message>
     <message>
         <source>Tun Settings</source>
@@ -2352,7 +2352,7 @@ Keep it only if you trust where these profiles come from.</source>
     </message>
     <message>
         <source>Another profile is still stopping. Try again in a moment.</source>
-        <translation>Другой профиль ещё останавливается. Повторите через мгновение.</translation>
+        <translation>Другой профиль ещё останавливается. Повторите попытку чуть позже.</translation>
     </message>
     <message>
         <source>The core is not ready yet, restarting it to start the profile.</source>
@@ -2656,7 +2656,7 @@ Keep it only if you trust where these profiles come from.</source>
     </message>
     <message>
         <source>%1 was not turned on: the Proxor service was not installed.</source>
-        <translation>%1 не включён: служба Proxor не установлена.</translation>
+        <translation>%1: не включено — служба Proxor не установлена.</translation>
     </message>
     <message>
         <source>The Proxor service could not be installed: %1</source>
@@ -2788,11 +2788,11 @@ Keep it only if you trust where these profiles come from.</source>
     </message>
     <message>
         <source> Allow Proxor in System Settings &gt; Privacy &amp; Security &gt; Camera.</source>
-        <translation> Разрешите Proxor в Системные настройки &gt; Конфиденциальность и безопасность &gt; Камера.</translation>
+        <translation> Разрешите Proxor в разделе «Системные настройки &gt; Конфиденциальность и безопасность &gt; Камера».</translation>
     </message>
     <message>
         <source> Allow Proxor in Settings &gt; Privacy &amp; security &gt; Camera.</source>
-        <translation> Разрешите Proxor в Параметры &gt; Конфиденциальность и защита &gt; Камера.</translation>
+        <translation> Разрешите Proxor в разделе «Параметры &gt; Конфиденциальность и защита &gt; Камера».</translation>
     </message>
     <message>
         <source>Scan QR code with camera: %1.</source>
@@ -2808,7 +2808,7 @@ Keep it only if you trust where these profiles come from.</source>
     </message>
     <message>
         <source>Scan QR code from screen: the Screen Recording permission is missing. Allow Proxor in System Settings &gt; Privacy &amp; Security &gt; Screen &amp; System Audio Recording.</source>
-        <translation>Сканирование QR-кода с экрана: нет разрешения на запись экрана. Разрешите Proxor в Системные настройки &gt; Конфиденциальность и безопасность &gt; Запись экрана и системного звука.</translation>
+        <translation>Сканирование QR-кода с экрана: нет разрешения на запись экрана. Разрешите Proxor в разделе «Системные настройки &gt; Конфиденциальность и безопасность &gt; Запись экрана и системного звука».</translation>
     </message>
     <message>
         <source>Choose Image File…</source>
@@ -2832,11 +2832,11 @@ Keep it only if you trust where these profiles come from.</source>
     </message>
     <message>
         <source>Resolve domain names to IP addresses?</source>
-        <translation>Разрешить доменные имена в IP-адреса?</translation>
+        <translation>Преобразовать доменные имена в IP-адреса?</translation>
     </message>
     <message>
         <source>&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt; Resolved %1 / Skipped %2 / Failed %3</source>
-        <translation>&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt; Разрешено %1 / Пропущено %2 / Ошибок %3</translation>
+        <translation>&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt; Преобразовано %1 / Пропущено %2 / Ошибок %3</translation>
     </message>
     <message>
         <source>Select a profile first.</source>
@@ -2916,7 +2916,7 @@ End: %2</source>
     </message>
     <message>
         <source>%1 is on, but the Proxor service is not installed or needs an update; asking to install it. Connected without it meanwhile.</source>
-        <translation>%1 включён, но служба Proxor не установлена или требует обновления; запрашивается установка. Пока подключено без неё.</translation>
+        <translation>%1: включено, но служба Proxor не установлена или требует обновления; запрашивается установка. Пока подключено без неё.</translation>
     </message>
     <message>
         <source>Tun interface ready.</source>
@@ -3030,7 +3030,7 @@ End: %2</source>
     <name>PingPolicy</name>
     <message>
         <source>ICMP ping is not permitted on this system (%1). Proxor measures latency with TCP ping instead for the rest of this session. Settings &gt; General &gt; Ping type chooses the method.</source>
-        <translation>ICMP-пинг в этой системе запрещён (%1). До конца сеанса Proxor измеряет задержку с помощью TCP-пинга. Способ выбирается в Настройки &gt; Общие &gt; Тип пинга.</translation>
+        <translation>ICMP-пинг в этой системе запрещён (%1). До конца сеанса Proxor измеряет задержку с помощью TCP-пинга. Способ выбирается в разделе «Настройки &gt; Общие &gt; Тип пинга».</translation>
     </message>
 </context>
 <context>
@@ -3231,7 +3231,7 @@ Direct: %2</source>
     </message>
     <message>
         <source>Remove it</source>
-        <translation>Удалить её</translation>
+        <translation>Удалить</translation>
     </message>
     <message>
         <source>Keep it</source>
@@ -3415,7 +3415,7 @@ Deleted %3 Profiles:
     </message>
     <message>
         <source>The core is still starting. Please try again in a moment.</source>
-        <translation>Ядро ещё запускается. Повторите через мгновение.</translation>
+        <translation>Ядро ещё запускается. Повторите попытку чуть позже.</translation>
     </message>
     <message>
         <source>Could not reach the update server.</source>
@@ -3704,7 +3704,7 @@ Deleted %3 Profiles:
     <name>Wake</name>
     <message>
         <source>Resumed from sleep: the core had stopped; restarting %1.</source>
-        <translation>Выход из сна: ядро было остановлено; перезапуск %1.</translation>
+        <translation>После выхода из сна: ядро было остановлено; перезапуск %1.</translation>
     </message>
     <message>
         <source>System Proxy and Tun</source>
@@ -3720,15 +3720,15 @@ Deleted %3 Profiles:
     </message>
     <message>
         <source>Resumed from sleep: %1 was off in the Proxor service; turning it back on.</source>
-        <translation>Выход из сна: %1 был выключен в службе Proxor; повторное включение.</translation>
+        <translation>После выхода из сна: %1 — было выключено в службе Proxor; повторное включение.</translation>
     </message>
     <message>
         <source>Resumed from sleep: could not check System Proxy and Tun with the Proxor service: %1</source>
-        <translation>Выход из сна: не удалось проверить системный прокси и Tun через службу Proxor: %1</translation>
+        <translation>После выхода из сна: не удалось проверить системный прокси и Tun через службу Proxor: %1</translation>
     </message>
     <message>
         <source>Resumed from sleep: subscriptions could not be updated after %1 attempts; the regular schedule will try again.</source>
-        <translation>Выход из сна: не удалось обновить подписки после попыток: %1; следующая попытка — по обычному расписанию.</translation>
+        <translation>После выхода из сна: не удалось обновить подписки после попыток: %1; следующая попытка — по обычному расписанию.</translation>
     </message>
 </context>
 <context>
@@ -3743,7 +3743,7 @@ Deleted %3 Profiles:
     </message>
     <message>
         <source>macOS hides the Wi-Fi network name until Proxor is allowed to use Location Services. Proxor does not use your location.</source>
-        <translation>macOS скрывает имя сети Wi-Fi, пока Proxor не разрешено использовать Службы геолокации. Proxor не использует ваше местоположение.</translation>
+        <translation>macOS скрывает имя сети Wi-Fi, пока Proxor не получит доступ к службам геолокации. Proxor не использует ваше местоположение.</translation>
     </message>
     <message>
         <source>Not connected to a Wi-Fi network.</source>
@@ -3751,7 +3751,7 @@ Deleted %3 Profiles:
     </message>
     <message>
         <source>Windows blocks reading the Wi-Fi network name until location access is allowed. Turn it on in Settings &gt; Privacy &amp; security &gt; Location.</source>
-        <translation>Windows не даёт прочитать имя сети Wi-Fi, пока не разрешён доступ к местоположению. Включите его в Параметры &gt; Конфиденциальность и защита &gt; Расположение.</translation>
+        <translation>Windows не даёт прочитать имя сети Wi-Fi, пока не разрешён доступ к местоположению. Включите его в разделе «Параметры &gt; Конфиденциальность и защита &gt; Расположение».</translation>
     </message>
     <message>
         <source>No Wi-Fi adapter was found on this computer.</source>
@@ -3783,7 +3783,7 @@ Deleted %3 Profiles:
     </message>
     <message>
         <source>Location access for Proxor is off. Turn it on in System Settings &gt; Privacy &amp; Security &gt; Location Services so On-Demand and &quot;Skip on SSIDs&quot; can see the Wi-Fi network.</source>
-        <translation>Доступ Proxor к геолокации выключен. Включите его в Системные настройки &gt; Конфиденциальность и безопасность &gt; Службы геолокации, чтобы режимы «По требованию» и «Пропускать в SSID» видели сеть Wi-Fi.</translation>
+        <translation>Доступ Proxor к геолокации выключен. Включите его в разделе «Системные настройки &gt; Конфиденциальность и безопасность &gt; Службы геолокации», чтобы режимы «По требованию» и «Пропускать в SSID» видели сеть Wi-Fi.</translation>
     </message>
     <message>
         <source>Location access is restricted by a profile or an administrator, so Proxor cannot read the Wi-Fi network name.</source>
@@ -3791,7 +3791,7 @@ Deleted %3 Profiles:
     </message>
     <message>
         <source>Location Services is turned off. Turn it on in System Settings &gt; Privacy &amp; Security &gt; Location Services.</source>
-        <translation>Службы геолокации выключены. Включите их в Системные настройки &gt; Конфиденциальность и безопасность &gt; Службы геолокации.</translation>
+        <translation>Службы геолокации выключены. Включите их в разделе «Системные настройки &gt; Конфиденциальность и безопасность &gt; Службы геолокации».</translation>
     </message>
     <message>
         <source>Wi-Fi network detection is not available on this platform yet.</source>
