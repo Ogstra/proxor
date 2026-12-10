@@ -15,3 +15,9 @@ add_executable(subscription_base64_test ${CMAKE_CURRENT_LIST_DIR}/../subscriptio
 target_include_directories(subscription_base64_test PRIVATE ${PROXOR_SRC})
 target_link_libraries(subscription_base64_test PRIVATE Qt6::Core Qt6::Test)
 add_test(NAME subscription_base64_test COMMAND subscription_base64_test)
+
+# Clash Hysteria bandwidth strings with units (header-only).
+add_executable(clash_bandwidth_test ${CMAKE_CURRENT_LIST_DIR}/../clash_bandwidth_test.cpp)
+target_include_directories(clash_bandwidth_test PRIVATE ${PROXOR_SRC})
+target_link_libraries(clash_bandwidth_test PRIVATE Qt6::Core Qt6::Test)
+add_test(NAME clash_bandwidth_test COMMAND clash_bandwidth_test)

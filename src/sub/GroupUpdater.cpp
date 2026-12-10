@@ -2,6 +2,7 @@
 #include "fmt/includes.h"
 #include "fmt/Preset.hpp"
 #include "main/HTTPRequestHelper.hpp"
+#include "sub/ClashBandwidth.hpp"
 #include "sub/SubscriptionBase64.hpp"
 
 #include "GroupUpdater.hpp"
@@ -747,8 +748,8 @@ namespace ProxorGui_sub {
                     bean->obfsPassword = Node2QString(proxy["obfs-password"]);
                     bean->password = Node2QString(proxy["password"]);
 
-                    bean->uploadMbps = Node2QString(proxy["up"]).split(" ")[0].toInt();
-                    bean->downloadMbps = Node2QString(proxy["down"]).split(" ")[0].toInt();
+                    bean->uploadMbps = ClashBandwidthMbps(Node2QString(proxy["up"]));
+                    bean->downloadMbps = ClashBandwidthMbps(Node2QString(proxy["down"]));
                 } else if (type == "tuic") {
                     auto bean = ent->QUICBean();
 
