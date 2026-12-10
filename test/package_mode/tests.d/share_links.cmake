@@ -9,3 +9,9 @@ add_executable(hop_ports_test ${CMAKE_CURRENT_LIST_DIR}/../hop_ports_test.cpp)
 target_include_directories(hop_ports_test PRIVATE ${PROXOR_SRC})
 target_link_libraries(hop_ports_test PRIVATE Qt6::Core Qt6::Test)
 add_test(NAME hop_ports_test COMMAND hop_ports_test)
+
+# Lenient base64 decoding of subscription bodies (header-only).
+add_executable(subscription_base64_test ${CMAKE_CURRENT_LIST_DIR}/../subscription_base64_test.cpp)
+target_include_directories(subscription_base64_test PRIVATE ${PROXOR_SRC})
+target_link_libraries(subscription_base64_test PRIVATE Qt6::Core Qt6::Test)
+add_test(NAME subscription_base64_test COMMAND subscription_base64_test)

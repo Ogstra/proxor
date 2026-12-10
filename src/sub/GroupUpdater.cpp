@@ -2,6 +2,7 @@
 #include "fmt/includes.h"
 #include "fmt/Preset.hpp"
 #include "main/HTTPRequestHelper.hpp"
+#include "sub/SubscriptionBase64.hpp"
 
 #include "GroupUpdater.hpp"
 
@@ -355,6 +356,11 @@ namespace ProxorGui_sub {
         // Base64 encoded subscription
         if (auto str2 = DecodeB64IfValid(str); !str2.isEmpty()) {
             update(str2);
+            return;
+        }
+        // Line-wrapped or URL-safe base64, which the strict decode above rejects.
+        if (auto str2 = DecodeSubscriptionBase64(str); !str2.isEmpty()) {
+            update(QString::fromUtf8(str2));
             return;
         }
 
