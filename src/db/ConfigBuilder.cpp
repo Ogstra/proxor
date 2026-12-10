@@ -848,10 +848,10 @@ namespace ProxorGui {
         }
 
         if (!status->forTest && dataStore->routing->sniffing_mode != SniffingMode::DISABLE) {
-            QJsonObject sniffRule{{"action", "sniff"}};
-            if (dataStore->routing->sniffing_mode == SniffingMode::FOR_DESTINATION)
-                sniffRule["override_destination"] = true;
-            status->routingRules += sniffRule;
+            // The sniff rule action has no override_destination field (it was a legacy inbound option that
+            // this sing-box no longer applies); writing it made the whole config fail to decode. "For
+            // destination" therefore sniffs like "for routing".
+            status->routingRules += QJsonObject{{"action", "sniff"}};
         }
 
         // dns hijack
