@@ -1,0 +1,7 @@
+# Windows Run-key autostart value (Qt Core only, runs on every runner).
+add_executable(windows_autorun_test
+    ${CMAKE_CURRENT_LIST_DIR}/../windows_autorun_test.cpp
+    ${PROXOR_SRC}/platform/WindowsAutorun.cpp)
+target_include_directories(windows_autorun_test PRIVATE ${PROXOR_SRC})
+target_link_libraries(windows_autorun_test PRIVATE Qt6::Core Qt6::Test)
+add_test(NAME windows_autorun_test COMMAND windows_autorun_test)
