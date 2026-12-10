@@ -979,23 +979,37 @@ namespace ProxorGui_sub {
         QList<std::shared_ptr<ProxorGui::ProxyEntity>> update_keep; // 更新前后都有的，被保留的旧配置
 
         // 订阅解析前
+        QList<int> orderBefore;
         if (group != nullptr) {
             in = group->Profiles();
+            orderBefore = group->order;
             group->sub_last_update = QDateTime::currentMSecsSinceEpoch() / 1000;
             group->info = sub_user_info;
             group->order.clear();
             ProxorGui::profileManager->SaveGroup(group);
-            //
-            if (ProxorGui::dataStore->sub_clear) {
-                MW_show_log(QObject::tr("Clearing servers..."));
-                for (const auto &profile: in) {
-                    ProxorGui::profileManager->DeleteProfile(profile->id);
-                }
-            }
         }
 
         // 解析并添加 profile
         rawUpdater->update(content);
+
+        // A reply with no profile in it (a captive portal or challenge page, an empty body) is not a
+        // subscription that removed every server: keep what the group had instead of deleting all of it.
+        if (group != nullptr && rawUpdater->updated_order.isEmpty() && !in.isEmpty()) {
+            group->order = orderBefore;
+            ProxorGui::profileManager->SaveGroup(group);
+            MW_show_log("<<<<<<<< " + QObject::tr("Subscription %1 returned no profiles; kept its %2 existing profiles.")
+                                          .arg(group->name)
+                                          .arg(in.size()));
+            MW_dialog_message("SubUpdater", "finish-dingyue");
+            return;
+        }
+
+        if (group != nullptr && ProxorGui::dataStore->sub_clear) {
+            MW_show_log(QObject::tr("Clearing servers..."));
+            for (const auto &profile: in) {
+                ProxorGui::profileManager->DeleteProfile(profile->id);
+            }
+        }
 
         if (group != nullptr) {
             out_all = group->Profiles();
