@@ -126,14 +126,14 @@ func DoFullTest(ctx context.Context, in *gen.TestReq, instance interface{}) (out
 		}
 
 		ctx, cancel := context.WithTimeout(context.Background(), time.Second*time.Duration(in.FullSpeedTimeout))
-		result := make(chan string)
-		var bodyClose io.Closer
+		// Buffered: after a timeout nobody receives, and an unbuffered send kept the goroutine blocked.
+		// Cancelling ctx aborts the body read, so the body needs no close from this side.
+		result := make(chan string, 1)
 
 		go func() {
 			req, _ := http.NewRequestWithContext(ctx, "GET", in.FullSpeedUrl, nil)
 			resp, err := httpClient.Do(req)
 			if err == nil && resp != nil && resp.Body != nil {
-				bodyClose = resp.Body
 				defer resp.Body.Close()
 
 				timeStart := time.Now()
@@ -157,9 +157,6 @@ func DoFullTest(ctx context.Context, in *gen.TestReq, instance interface{}) (out
 		}
 
 		cancel()
-		if bodyClose != nil {
-			bodyClose.Close()
-		}
 	}
 
 	fr := make([]string, 0)
