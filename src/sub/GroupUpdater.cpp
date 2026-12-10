@@ -614,7 +614,10 @@ namespace ProxorGui_sub {
                     } else {
                         bean->password = Node2QString(proxy["password"]);
                     }
-                    bean->stream->security = "tls";
+                    // Trojan is always TLS. A Clash VLESS node says so with tls: true (REALITY implies it);
+                    // without it the node is plain VLESS and forcing TLS made it unusable.
+                    const bool vlessTls = Node2Bool(proxy["tls"]) || NodeChild(proxy, {"reality-opts"}).IsMap();
+                    bean->stream->security = (type == "trojan" || vlessTls) ? "tls" : "";
                     bean->stream->network = Node2QString(proxy["network"], "tcp");
                     bean->stream->sni = FIRST_OR_SECOND(Node2QString(proxy["sni"]), Node2QString(proxy["servername"]));
                     bean->stream->alpn = Node2QStringList(proxy["alpn"]).join(",");
@@ -663,7 +666,6 @@ namespace ProxorGui_sub {
                     bean->stream->alpn = Node2QStringList(proxy["alpn"]).join(",");
                     if (Node2Bool(proxy["tls"])) bean->stream->security = "tls";
                     if (Node2Bool(proxy["skip-cert-verify"])) bean->stream->allow_insecure = true;
-                    bean->stream->utlsFingerprint = Node2QString(proxy["client-fingerprint"]);
                     bean->stream->utlsFingerprint = Node2QString(proxy["client-fingerprint"]);
                     if (bean->stream->utlsFingerprint.isEmpty()) {
                         bean->stream->utlsFingerprint = ProxorGui::dataStore->utlsFingerprint;
@@ -718,8 +720,8 @@ namespace ProxorGui_sub {
                         for (auto header: headers) {
                             if (Node2QString(header.first).toLower() == "host") {
                                 bean->stream->host = Node2QString(header.second[0]);
+                                break;
                             }
-                            break;
                         }
                         auto paths = tcp_http["path"];
                         for (auto path: paths) {
