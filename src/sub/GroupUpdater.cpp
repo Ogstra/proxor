@@ -3,11 +3,18 @@
 #include "fmt/Preset.hpp"
 #include "main/HTTPRequestHelper.hpp"
 #include "sub/ClashBandwidth.hpp"
+#include "sub/ImportedCustomConfig.hpp"
 #include "sub/SubscriptionBase64.hpp"
 
 #include "GroupUpdater.hpp"
 
+#include <QCheckBox>
+#include <QCoreApplication>
 #include <QInputDialog>
+#include <QMessageBox>
+#include <QPushButton>
+#include <QSemaphore>
+#include <QThread>
 #include <QDateTime>
 #include <QJsonArray>
 #include <QJsonDocument>
@@ -337,6 +344,46 @@ namespace ProxorGui_sub {
         }
     } // namespace detail
 
+    namespace {
+        // Asks once per import whether imported profiles may keep their own core config. Runs on the UI
+        // thread; imports run on a worker thread, which waits for the answer.
+        bool AskKeepImportedCustomConfig() {
+            bool keep = false;
+            bool remember = false;
+            const auto ask = [&] {
+                QMessageBox box(QMessageBox::Warning,
+                                QObject::tr("Imported profiles with custom core config"),
+                                QObject::tr("Some imported profiles carry their own core configuration. It is merged into the whole "
+                                            "configuration when you connect and can open local proxy ports, expose the control API, "
+                                            "change routing and DNS, or write files.\n\n"
+                                            "Keep it only if you trust where these profiles come from."));
+                auto *removeButton = box.addButton(QObject::tr("Remove it"), QMessageBox::AcceptRole);
+                auto *keepButton = box.addButton(QObject::tr("Keep it"), QMessageBox::DestructiveRole);
+                box.setDefaultButton(removeButton);
+                box.setCheckBox(new QCheckBox(QObject::tr("Remember my choice (Preferences > Subscription)")));
+                box.exec();
+                keep = box.clickedButton() == keepButton; // closing the box removes it
+                remember = box.checkBox()->isChecked();
+            };
+            if (QThread::currentThread() == QCoreApplication::instance()->thread()) {
+                ask();
+            } else {
+                QSemaphore done;
+                runOnUiThread([&] {
+                    ask();
+                    done.release();
+                });
+                done.acquire();
+            }
+            if (remember) {
+                ProxorGui::dataStore->import_custom_config =
+                    static_cast<int>(keep ? ImportedCustomConfigPolicy::Keep : ImportedCustomConfigPolicy::Remove);
+                ProxorGui::dataStore->Save();
+            }
+            return keep;
+        }
+    } // namespace
+
     void RawUpdater_FixEnt(const std::shared_ptr<ProxorGui::ProxyEntity> &ent) {
         if (ent == nullptr) return;
         auto stream = ProxorGui_fmt::GetStreamSettings(ent->bean.get());
@@ -397,6 +444,26 @@ namespace ProxorGui_sub {
             if (ent->bean->version == -114514) return;
             auto j = DecodeB64IfValid(link.fragment().toUtf8(), QByteArray::Base64UrlEncoding);
             if (j.isEmpty()) return;
+            auto profileJson = QJsonDocument::fromJson(j).object();
+            if (ProfileJsonHasCustomCoreConfig(link.host(), profileJson)) {
+                bool keep = false;
+                switch (ImportedCustomConfigPolicyFromInt(ProxorGui::dataStore->import_custom_config)) {
+                    case ImportedCustomConfigPolicy::Keep: keep = true; break;
+                    case ImportedCustomConfigPolicy::Remove: keep = false; break;
+                    case ImportedCustomConfigPolicy::Ask:
+                        if (customConfigKeep < 0) customConfigKeep = AskKeepImportedCustomConfig() ? 1 : 0;
+                        keep = customConfigKeep == 1;
+                        break;
+                }
+                if (!keep) {
+                    if (!StripCustomCoreConfig(link.host(), profileJson)) {
+                        ++customConfigDropped;
+                        return;
+                    }
+                    ++customConfigRemoved;
+                    j = QJsonDocument(profileJson).toJson(QJsonDocument::Compact);
+                }
+            }
             ent->bean->FromJsonBytes(j);
         }
 
@@ -991,6 +1058,12 @@ namespace ProxorGui_sub {
 
         // 解析并添加 profile
         rawUpdater->update(content);
+        if (rawUpdater->customConfigRemoved + rawUpdater->customConfigDropped > 0) {
+            MW_show_log(QObject::tr("Removed the custom core config of %1 imported profiles and left out %2 profiles that "
+                                    "replace the whole core config. Preferences > Subscription decides this.")
+                            .arg(rawUpdater->customConfigRemoved)
+                            .arg(rawUpdater->customConfigDropped));
+        }
 
         // A reply with no profile in it (a captive portal or challenge page, an empty body) is not a
         // subscription that removed every server: keep what the group had instead of deleting all of it.

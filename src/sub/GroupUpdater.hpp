@@ -11,6 +11,11 @@ namespace ProxorGui_sub {
 
         int gid_add_to = -1; // 导入到指定组 -1 为当前选中组
 
+        // The answer for this import when Preferences say to ask about custom core config: -1 not asked yet.
+        int customConfigKeep = -1;
+        int customConfigRemoved = 0; // profiles whose custom core config was removed
+        int customConfigDropped = 0; // full core config profiles left out
+
         QList<std::shared_ptr<ProxorGui::ProxyEntity>> updated_order; // 新增的配置，按照导入时处理的先后排序
     };
 

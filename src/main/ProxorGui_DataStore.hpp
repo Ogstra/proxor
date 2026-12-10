@@ -133,6 +133,7 @@ namespace ProxorGui {
         bool sub_use_proxy = false;
         bool sub_clear = false;
         bool sub_insecure = true;
+        int import_custom_config = 0; // sub/ImportedCustomConfig.hpp: 0 remove, 1 ask, 2 keep
         int sub_auto_update = 30;
         bool sub_update_on_start = false;
         bool check_update_on_start = true;

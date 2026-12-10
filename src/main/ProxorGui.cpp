@@ -310,6 +310,7 @@ namespace ProxorGui {
         _add(new configItem("sp_format", &system_proxy_format, itemType::string));
         _add(new configItem("sub_clear", &sub_clear, itemType::boolean));
         _add(new configItem("sub_insecure", &sub_insecure, itemType::boolean));
+        _add(new configItem("import_custom_config", &import_custom_config, itemType::integer));
         _add(new configItem("sub_auto_update", &sub_auto_update, itemType::integer));
         _add(new configItem("sub_update_on_start", &sub_update_on_start, itemType::boolean));
         _add(new configItem("check_update_on_start", &check_update_on_start, itemType::boolean));

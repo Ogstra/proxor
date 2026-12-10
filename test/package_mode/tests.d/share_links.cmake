@@ -21,3 +21,9 @@ add_executable(clash_bandwidth_test ${CMAKE_CURRENT_LIST_DIR}/../clash_bandwidth
 target_include_directories(clash_bandwidth_test PRIVATE ${PROXOR_SRC})
 target_link_libraries(clash_bandwidth_test PRIVATE Qt6::Core Qt6::Test)
 add_test(NAME clash_bandwidth_test COMMAND clash_bandwidth_test)
+
+# Custom core config carried by imported proxor:// profiles (header-only).
+add_executable(imported_custom_config_test ${CMAKE_CURRENT_LIST_DIR}/../imported_custom_config_test.cpp)
+target_include_directories(imported_custom_config_test PRIVATE ${PROXOR_SRC})
+target_link_libraries(imported_custom_config_test PRIVATE Qt6::Core Qt6::Test)
+add_test(NAME imported_custom_config_test COMMAND imported_custom_config_test)

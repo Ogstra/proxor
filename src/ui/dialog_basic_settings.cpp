@@ -1,5 +1,6 @@
 #include "dialog_basic_settings.h"
 #include "ui_dialog_basic_settings.h"
+#include "sub/ImportedCustomConfig.hpp"
 
 #include "3rdparty/qv2ray/v2/ui/widgets/editors/w_JsonEditor.hpp"
 #include "fmt/Preset.hpp"
@@ -500,6 +501,8 @@ DialogBasicSettings::DialogBasicSettings(QWidget *parent)
     D_LOAD_BOOL(sub_use_proxy)
     D_LOAD_BOOL(sub_clear)
     D_LOAD_BOOL(sub_insecure)
+    ui->import_custom_config->setCurrentIndex(
+        static_cast<int>(ProxorGui_sub::ImportedCustomConfigPolicyFromInt(ProxorGui::dataStore->import_custom_config)));
     D_LOAD_BOOL(sub_update_on_start)
     D_LOAD_INT_ENABLE(sub_auto_update, sub_auto_update_enable)
 
@@ -638,6 +641,7 @@ void DialogBasicSettings::accept() {
     D_SAVE_BOOL(sub_use_proxy)
     D_SAVE_BOOL(sub_clear)
     D_SAVE_BOOL(sub_insecure)
+    ProxorGui::dataStore->import_custom_config = ui->import_custom_config->currentIndex();
     D_SAVE_BOOL(sub_update_on_start)
     D_SAVE_INT_ENABLE(sub_auto_update, sub_auto_update_enable)
 
