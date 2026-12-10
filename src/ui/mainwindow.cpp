@@ -1199,7 +1199,7 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), ui(new Ui::MainWi
 #endif
     connect(tray, &QSystemTrayIcon::activated, this, [=](QSystemTrayIcon::ActivationReason reason) {
         if (reason == QSystemTrayIcon::Trigger) {
-            if (this->isVisible()) {
+            if (ProxorPlatform::DecideTrayToggle(isVisible(), isMinimized()) == ProxorPlatform::TrayToggle::Hide) {
                 hide();
             } else {
                 ActivateWindow(this);

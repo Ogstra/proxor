@@ -27,6 +27,14 @@ private slots:
         QCOMPARE(DecideStartupVisibility(true, No(), 10000, 10000), StartupVisibility::ShowWindow);
     }
 
+    void toggleRestoresAMinimizedWindow() {
+        // Qt keeps a minimized window isVisible(): "Show" must restore it, not hide it.
+        QCOMPARE(DecideTrayToggle(true, false), TrayToggle::Hide);
+        QCOMPARE(DecideTrayToggle(true, true), TrayToggle::Show);
+        QCOMPARE(DecideTrayToggle(false, false), TrayToggle::Show);
+        QCOMPARE(DecideTrayToggle(false, true), TrayToggle::Show);
+    }
+
     void noticesCarryTheReason() {
         const QString close = NoTrayCloseNotice(No());
         QVERIFY(close.contains("No tray here."));

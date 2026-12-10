@@ -14,6 +14,10 @@ StartupVisibility DecideStartupVisibility(bool startHidden, const CapabilityStat
     return waitedMs < maxWaitMs ? StartupVisibility::WaitForTray : StartupVisibility::ShowWindow;
 }
 
+TrayToggle DecideTrayToggle(bool windowVisible, bool windowMinimized) {
+    return windowVisible && !windowMinimized ? TrayToggle::Hide : TrayToggle::Show;
+}
+
 QString NoTrayCloseNotice(const CapabilityStatus &tray) {
     return QCoreApplication::translate("TrayPolicy",
                                        "No system tray is available, so Proxor was minimized instead of hidden and keeps running. %1 To quit, use Exit in the App menu.")
