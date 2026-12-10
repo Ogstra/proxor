@@ -123,6 +123,8 @@ namespace ProxorGui_fmt {
                 {"tls", stream->security == "tls" ? "tls" : ""},
                 {"sni", stream->sni},
             };
+            if (!stream->alpn.isEmpty()) N["alpn"] = stream->alpn;
+            if (!stream->utlsFingerprint.isEmpty()) N["fp"] = stream->utlsFingerprint;
             return "vmess://" + QJsonObject2QString(N, true).toUtf8().toBase64();
         } else {
             // ducksoft format

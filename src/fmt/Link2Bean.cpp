@@ -182,6 +182,10 @@ namespace ProxorGui_fmt {
             // TLS (XTLS?)
             stream->security = objN["tls"].toString();
             stream->packet_encoding = objN["packetEncoding"].toString();
+            // v2rayN also exports these; a server that needs a given ALPN or fingerprint failed without them.
+            stream->alpn = objN["alpn"].toString();
+            stream->utlsFingerprint = objN["fp"].toString();
+            if (stream->utlsFingerprint.isEmpty()) stream->utlsFingerprint = ProxorGui::dataStore->utlsFingerprint;
             // TODO quic & kcp
             return true;
         } else {
