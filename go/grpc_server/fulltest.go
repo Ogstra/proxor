@@ -56,13 +56,18 @@ func DoFullTest(ctx context.Context, in *gen.TestReq, instance interface{}) (out
 	var udpLatency string
 	if in.FullUdpLatency {
 		ctx, cancel := context.WithTimeout(context.Background(), time.Second*3)
-		result := make(chan string)
+		// Buffered, and the read has a deadline: after a timeout nobody receives, and an unbuffered send
+		// (or a read with no reply) kept this goroutine and its connection alive for good.
+		result := make(chan string, 1)
 
 		go func() {
 			var startTime = time.Now()
 			pc, err := proxor_common.DialContext(ctx, instance, "udp", "8.8.8.8:53")
 			if err == nil {
 				defer pc.Close()
+				if deadline, ok := ctx.Deadline(); ok {
+					_ = pc.SetDeadline(deadline)
+				}
 				dnsPacket, _ := hex.DecodeString("0000010000010000000000000377777706676f6f676c6503636f6d0000010001")
 				_, err = pc.Write(dnsPacket)
 				if err == nil {
