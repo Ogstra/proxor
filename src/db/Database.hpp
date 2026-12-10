@@ -63,6 +63,15 @@ namespace ProxorGui {
         QList<int> groupsIdOrder;
         QMap<int, QList<int>> groupProfileIds;
         std::unique_ptr<SQLite::Database> m_db;
+        // Inside a multi-statement transaction (migration, reorder) a failed write must abort the whole
+        // transaction, so the per-row helpers let the exception through instead of logging it.
+        bool m_dbStrict = false;
+
+        // Runs one database write. SQLiteCpp throws on any SQLite error (locked database, full disk,
+        // read-only file); outside a strict transaction that is logged and reported as false instead of
+        // terminating the app.
+        template <typename F>
+        bool DbWrite(const char *what, F &&write);
 
         [[nodiscard]] int NewProfileID() const;
 
