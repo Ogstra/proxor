@@ -45,6 +45,12 @@ namespace ProxorGui_ConfigItem {
             fn = std::move(fileName);
         }
 
+        // Beans are owned as std::shared_ptr<AbstractBean> built from a raw base pointer: without a virtual
+        // destructor the derived bean's members were never destroyed.
+        virtual ~JsonStore() = default;
+        JsonStore(const JsonStore &) = default;
+        JsonStore &operator=(const JsonStore &) = default;
+
         void _add(configItem *item);
 
         QString _name(void *p);
