@@ -48,16 +48,17 @@ int main(int argc, char* argv[]) {
     QApplication::setQuitOnLastWindowClosed(false);
     QApplication a(argc, argv);
 #ifdef Q_OS_LINUX
-    QGuiApplication::setDesktopFileName(QStringLiteral("proxor"));
+    // The window's app id (Wayland) must name the installed .desktop file, or the dock shows a generic icon
+    // and does not group the window with the launcher. Flatpak installs it under the app id.
+    const QString flatpakId = qEnvironmentVariable("FLATPAK_ID");
+    QGuiApplication::setDesktopFileName(flatpakId.isEmpty() ? QStringLiteral("proxor") : flatpakId);
 #endif
     // Probe the desktop portals on a worker thread while the app starts (no-op on Windows/macOS).
     ProxorDesktop::StartPortalProbe();
     // The tray icon is initialized later; set this now so Linux taskbars identify the
     // first top-level window even while the proxy is inactive.
 #ifndef Q_OS_MACOS // on macOS the Dock shows the app bundle icon; a window icon would replace it while running
-#ifndef Q_OS_MACOS // on macOS the Dock shows the app bundle icon; a window icon would replace it while running
     QApplication::setWindowIcon(QIcon(QStringLiteral(":/proxor/proxor.png")));
-#endif
 #endif
 
     // Clean
