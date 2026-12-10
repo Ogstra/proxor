@@ -3160,46 +3160,26 @@ void MainWindow::refresh_proxy_list_impl(const int &id, GroupSortAction groupSor
             case GroupSortMethod::ByType: {
                 std::sort(orderedIds.begin(), orderedIds.end(),
                           [=](int a, int b) {
+                              const auto pa = ProxorGui::profileManager->GetProfile(a);
+                              const auto pb = ProxorGui::profileManager->GetProfile(b);
+                              if (groupSortAction.method == GroupSortMethod::ByLatency) {
+                                  // Numeric only: full_test_report holds error text, and mixing a string and a
+                                  // number comparison broke std::sort's ordering ("100 ms" < "20 ms", and worse).
+                                  return GroupSortMethod::LatencyLess(pa->latency, a, pb->latency, b, groupSortAction.descending);
+                              }
                               QString ms_a;
                               QString ms_b;
                               if (groupSortAction.method == GroupSortMethod::ByType) {
-                                  ms_a = ProxorGui::profileManager->GetProfile(a)->DisplayTypeSummary();
-                                  ms_b = ProxorGui::profileManager->GetProfile(b)->DisplayTypeSummary();
+                                  ms_a = pa->DisplayTypeSummary();
+                                  ms_b = pb->DisplayTypeSummary();
                               } else if (groupSortAction.method == GroupSortMethod::ByName) {
-                                  ms_a = ProxorGui::profileManager->GetProfile(a)->summary_name;
-                                  ms_b = ProxorGui::profileManager->GetProfile(b)->summary_name;
+                                  ms_a = pa->summary_name;
+                                  ms_b = pb->summary_name;
                               } else if (groupSortAction.method == GroupSortMethod::ByAddress) {
-                                  ms_a = ProxorGui::profileManager->GetProfile(a)->DisplayAddressSummary();
-                                  ms_b = ProxorGui::profileManager->GetProfile(b)->DisplayAddressSummary();
-                              } else if (groupSortAction.method == GroupSortMethod::ByLatency) {
-                                  ms_a = ProxorGui::profileManager->GetProfile(a)->full_test_report;
-                                  ms_b = ProxorGui::profileManager->GetProfile(b)->full_test_report;
+                                  ms_a = pa->DisplayAddressSummary();
+                                  ms_b = pb->DisplayAddressSummary();
                               }
-                              auto get_latency_for_sort = [](int id) {
-                                  auto i = ProxorGui::profileManager->GetProfile(id)->latency;
-                                  if (i == 0) i = 100000;
-                                  if (i < 0) i = 99999;
-                                  return i;
-                              };
-                              if (groupSortAction.descending) {
-                                  if (groupSortAction.method == GroupSortMethod::ByLatency) {
-                                      if (ms_a.isEmpty() && ms_b.isEmpty()) {
-                                          // compare latency if full_test_report is empty
-                                          return get_latency_for_sort(a) > get_latency_for_sort(b);
-                                      }
-                                  }
-                                  return ms_a > ms_b;
-                              } else {
-                                  if (groupSortAction.method == GroupSortMethod::ByLatency) {
-                                      auto int_a = ProxorGui::profileManager->GetProfile(a)->latency;
-                                      auto int_b = ProxorGui::profileManager->GetProfile(b)->latency;
-                                      if (ms_a.isEmpty() && ms_b.isEmpty()) {
-                                          // compare latency if full_test_report is empty
-                                          return get_latency_for_sort(a) < get_latency_for_sort(b);
-                                      }
-                                  }
-                                  return ms_a < ms_b;
-                              }
+                              return groupSortAction.descending ? ms_a > ms_b : ms_a < ms_b;
                           });
                 if (groupSortAction.save_sort) {
                     group->order = orderedIds;
