@@ -3,6 +3,7 @@
 #include "fmt/Preset.hpp"
 
 #include <QFile>
+#include <QSaveFile>
 #include <QDir>
 #include <QApplication>
 #include <QCoreApplication>
@@ -197,11 +198,13 @@ namespace ProxorGui_ConfigItem {
         auto changed = last_save_content != save_content;
         last_save_content = save_content;
 
-        QFile file;
-        file.setFileName(fn);
-        file.open(QIODevice::ReadWrite | QIODevice::Truncate);
-        file.write(save_content);
-        file.close();
+        // Written to a temporary file and renamed over the old one: a crash, power loss or full disk in the
+        // middle of a save leaves the previous settings and profiles intact instead of a truncated file.
+        QSaveFile file(fn);
+        file.setDirectWriteFallback(true); // a target that cannot be replaced atomically is still written
+        if (!file.open(QIODevice::WriteOnly) || file.write(save_content) != save_content.size() || !file.commit()) {
+            qWarning() << "Could not save" << fn << file.errorString();
+        }
 
         return changed;
     }
