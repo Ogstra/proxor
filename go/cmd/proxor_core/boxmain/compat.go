@@ -24,7 +24,10 @@ import (
 var disableColor bool
 var platformWriter boxlog.PlatformWriter
 var logMinLevel = boxlog.LevelInfo
-var currentInstanceContext context.Context
+
+// SingBoxVersion is the sing-box version of the 3rdparty/sing-box submodule, shown when the build does not
+// set constant.Version.
+const SingBoxVersion = "1.13.13"
 
 func SetDisableColor(value bool) {
 	disableColor = value
@@ -38,15 +41,13 @@ func SetLogWriter(writer io.Writer) {
 	platformWriter = stdPlatformWriter{writer: writer}
 }
 
-func CurrentInstanceContext() context.Context {
-	return currentInstanceContext
-}
-
-func Create(configContent []byte) (*box.Box, context.CancelFunc, error) {
+// Create creates and starts an instance. The returned context holds that instance's services (such as the
+// Clash server); it is per instance because latency tests create others while the proxy runs.
+func Create(configContent []byte) (*box.Box, context.Context, context.CancelFunc, error) {
 	ctx := baseContext()
 	options, err := json.UnmarshalExtendedContext[option.Options](ctx, configContent)
 	if err != nil {
-		return nil, nil, E.Cause(err, "decode config")
+		return nil, nil, nil, E.Cause(err, "decode config")
 	}
 	return createWithOptions(ctx, options)
 }
@@ -80,7 +81,8 @@ func CheckOptions(ctx context.Context, options option.Options) error {
 
 // CreateFromOptions creates and starts an instance from typed options.
 func CreateFromOptions(ctx context.Context, options option.Options) (*box.Box, context.CancelFunc, error) {
-	return createWithOptions(ctx, options)
+	instance, _, cancel, err := createWithOptions(ctx, options)
+	return instance, cancel, err
 }
 
 // Check validates a config by creating a box instance without starting it (no port binding).
@@ -134,7 +136,7 @@ func runMain(args []string) error {
 	if err != nil {
 		return err
 	}
-	instance, cancel, err := createWithOptions(ctx, options)
+	instance, _, cancel, err := createWithOptions(ctx, options)
 	if err != nil {
 		return err
 	}
@@ -249,7 +251,7 @@ func readConfigAt(ctx context.Context, path string) (option.Options, error) {
 	return options, nil
 }
 
-func createWithOptions(ctx context.Context, options option.Options) (*box.Box, context.CancelFunc, error) {
+func createWithOptions(ctx context.Context, options option.Options) (*box.Box, context.Context, context.CancelFunc, error) {
 	if disableColor {
 		if options.Log == nil {
 			options.Log = &option.LogOptions{}
@@ -262,7 +264,6 @@ func createWithOptions(ctx context.Context, options option.Options) (*box.Box, c
 		}
 	}
 	runCtx, cancel := context.WithCancel(ctx)
-	currentInstanceContext = runCtx
 	instance, err := box.New(box.Options{
 		Context:           runCtx,
 		Options:           options,
@@ -270,16 +271,14 @@ func createWithOptions(ctx context.Context, options option.Options) (*box.Box, c
 	})
 	if err != nil {
 		cancel()
-		currentInstanceContext = nil
-		return nil, nil, E.Cause(err, "create service")
+		return nil, nil, nil, E.Cause(err, "create service")
 	}
 	if err := instance.Start(); err != nil {
 		cancel()
-		currentInstanceContext = nil
 		instance.Close()
-		return nil, nil, E.Cause(err, "start service")
+		return nil, nil, nil, E.Cause(err, "start service")
 	}
-	return instance, cancel, nil
+	return instance, runCtx, cancel, nil
 }
 
 func baseContext() context.Context {

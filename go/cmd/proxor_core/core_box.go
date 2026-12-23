@@ -19,6 +19,7 @@ import (
 var (
 	instanceMu      sync.RWMutex
 	instance        *box.Box
+	instanceCtx     context.Context
 	instance_cancel context.CancelFunc
 )
 

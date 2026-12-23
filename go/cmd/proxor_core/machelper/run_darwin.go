@@ -16,6 +16,8 @@ import (
 
 	"github.com/Ogstra/proxorlib/proxor_common"
 	"github.com/sagernet/sing-box/constant"
+
+	boxmain "proxor_core/boxmain"
 )
 
 // orphanCheckEvery is deliberately longer than the tracker's 10 minute spacing:
@@ -72,7 +74,7 @@ func Main(args []string) int {
 
 	singBox := constant.Version
 	if singBox == "unknown" {
-		singBox = "1.13.13"
+		singBox = boxmain.SingBoxVersion
 	}
 	srv := &Server{
 		Tun:     NewBoxTunRunner(),

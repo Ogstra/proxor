@@ -136,7 +136,7 @@ func (s *server) Start(ctx context.Context, in *gen.LoadConfigReq) (out *gen.Err
 		return
 	}
 
-	instance, instance_cancel, err = boxmain.Create([]byte(in.CoreConfig))
+	instance, instanceCtx, instance_cancel, err = boxmain.Create([]byte(in.CoreConfig))
 
 	// A previous unclean exit can leave the wintun adapter holding the TUN address,
 	// making startup fail with "set ipv4 address: the object already exists".
@@ -148,7 +148,7 @@ func (s *server) Start(ctx context.Context, in *gen.LoadConfigReq) (out *gen.Err
 		}
 		cleanupLeftoverTunAddress(in.CoreConfig)
 		time.Sleep(300 * time.Millisecond)
-		instance, instance_cancel, err = boxmain.Create([]byte(in.CoreConfig))
+		instance, instanceCtx, instance_cancel, err = boxmain.Create([]byte(in.CoreConfig))
 	}
 
 	if instance != nil {
@@ -207,7 +207,7 @@ func (s *server) Test(ctx context.Context, in *gen.TestReq) (out *gen.TestResp, 
 		var cancel context.CancelFunc
 		if in.Config != nil {
 			// Test instance
-			i, cancel, err = boxmain.Create([]byte(in.Config.CoreConfig))
+			i, _, cancel, err = boxmain.Create([]byte(in.Config.CoreConfig))
 			if i != nil {
 				defer i.Close()
 				defer cancel()
@@ -236,7 +236,7 @@ func (s *server) Test(ctx context.Context, in *gen.TestReq) (out *gen.TestResp, 
 		// as an empty result instead of its error.
 		var i *box.Box
 		var cancel context.CancelFunc
-		i, cancel, err = boxmain.Create([]byte(in.Config.CoreConfig))
+		i, _, cancel, err = boxmain.Create([]byte(in.Config.CoreConfig))
 		if i != nil {
 			defer i.Close()
 			defer cancel()
@@ -273,10 +273,13 @@ func (s *server) ResetNetwork(ctx context.Context, in *gen.EmptyReq) (*gen.Empty
 
 func (s *server) ListConnections(ctx context.Context, in *gen.EmptyReq) (*gen.ListConnectionsResp, error) {
 	out := &gen.ListConnectionsResp{}
-	if currentInstance() == nil {
+	instanceMu.RLock()
+	running, runningCtx := instance, instanceCtx
+	instanceMu.RUnlock()
+	if running == nil {
 		return out, nil
 	}
-	clashServer := service.FromContext[adapter.ClashServer](boxmain.CurrentInstanceContext())
+	clashServer := service.FromContext[adapter.ClashServer](runningCtx)
 	if clashServer == nil {
 		return out, nil
 	}

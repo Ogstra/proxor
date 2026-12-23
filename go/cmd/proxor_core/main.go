@@ -22,7 +22,7 @@ func main() {
 
 	versionSBox := constant.Version
 	if versionSBox == "unknown" {
-		versionSBox = "1.13.13"
+		versionSBox = boxmain.SingBoxVersion
 	}
 	fmt.Printf("proxor-core %s (sing-box %s)\n", proxor_common.Version_proxor, versionSBox)
 
