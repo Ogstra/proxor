@@ -17,10 +17,9 @@ import (
 
 	"github.com/Ogstra/proxorlib/proxor_common"
 	"github.com/Ogstra/proxorlib/speedtest"
-	"github.com/sagernet/sing-box/adapter"
 	box "github.com/sagernet/sing-box"
 	"github.com/sagernet/sing-box/boxapi"
-	"github.com/sagernet/sing-box/experimental/clashapi"
+	"github.com/sagernet/sing-box/common/trafficcontrol"
 	boxmain "proxor_core/boxmain"
 
 	"log"
@@ -279,16 +278,13 @@ func (s *server) ListConnections(ctx context.Context, in *gen.EmptyReq) (*gen.Li
 	if running == nil {
 		return out, nil
 	}
-	clashServer := service.FromContext[adapter.ClashServer](runningCtx)
-	if clashServer == nil {
-		return out, nil
-	}
-	clash, ok := clashServer.(*clashapi.Server)
-	if !ok {
+	// Present when the config has a clash_api block.
+	trafficManager := service.PtrFromContext[trafficcontrol.Manager](runningCtx)
+	if trafficManager == nil {
 		return out, nil
 	}
 
-	connections := clash.TrafficManager().Connections()
+	connections := trafficManager.Connections()
 	items := make([]map[string]any, 0, len(connections))
 	for index, c := range connections {
 		dest := c.Metadata.Destination.String()

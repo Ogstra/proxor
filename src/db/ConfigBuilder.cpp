@@ -1,4 +1,5 @@
 #include "db/ConfigBuilder.hpp"
+#include "db/DnsStrategy.hpp"
 #include "db/Database.hpp"
 #include "fmt/includes.h"
 #include "fmt/Preset.hpp"
@@ -190,8 +191,8 @@ namespace ProxorGui {
         }
 
         if (address.startsWith("rcode://", Qt::CaseInsensitive)) {
-            dnsServer["address"] = address;
-            if (!detour.isEmpty()) dnsServer["detour"] = detour;
+            // sing-box 1.14 has no rcode server. A hosts server answers NXDOMAIN to every name not in the hosts file.
+            dnsServer["type"] = "hosts";
             return dnsServer;
         }
 
@@ -846,30 +847,15 @@ namespace ProxorGui {
             };
         }
 
-        // Per-server strategies (Remote/Direct DNS "strategy") live on the rules that pick the server, and
-        // the first server, which answers every query no rule matched, gives the global default.
-        const QMap<QString, QString> serverStrategy{
-            {"dns-remote", dataStore->routing->remote_dns_strategy.trimmed()},
-            {"dns-direct", dataStore->routing->direct_dns_strategy.trimmed()},
-        };
-        for (auto &&value: dnsRules) {
-            auto rule = value.toObject();
-            const auto strategy = serverStrategy.value(rule.value("server").toString());
-            if (strategy.isEmpty()) continue;
-            rule["strategy"] = strategy;
-            value = rule;
-        }
-        if (!dnsServers.isEmpty()) {
-            const auto finalStrategy = serverStrategy.value(dnsServers.first().toObject().value("tag").toString());
-            if (!finalStrategy.isEmpty()) dns["strategy"] = finalStrategy;
-        }
-
         dns["servers"] = dnsServers;
         dns["rules"] = dnsRules;
-        dns["independent_cache"] = true;
+        ApplyDnsStrategies(dns, {{"dns-remote", dataStore->routing->remote_dns_strategy},
+                                 {"dns-direct", dataStore->routing->direct_dns_strategy}});
 
         if (dataStore->routing->use_dns_object) {
             dns = QString2QJsonObject(dataStore->routing->dns_object);
+            // The example text Proxor used to show had an empty "fakeip" block, which sing-box 1.14 rejects.
+            if (dns.contains("fakeip") && dns["fakeip"].toObject().isEmpty()) dns.remove("fakeip");
         }
         status->result->coreConfig.insert("dns", dns);
 
@@ -1090,27 +1076,15 @@ namespace ProxorGui {
                           .replace("%FINAL_OUT%", no_match_out)
                           .replace("%FAKE_DNS_INBOUND%", dataStore->fake_dns ? "tun-in" : "empty")
                           .replace("%PORT%", Int2String(dataStore->inbound_socks_port));
-        // DNS strategies: sing-box takes them on dns and on DNS rules, not on typed servers, so they are applied
-        // here (the template routes everything but the core's own lookups to the first server, dns-remote).
-        const auto &remoteStrategy = dataStore->routing->remote_dns_strategy;
-        const auto &directStrategy = dataStore->routing->direct_dns_strategy;
-        if (!remoteStrategy.isEmpty() || !directStrategy.isEmpty()) {
+        // Typed DNS servers have no strategy field, so the strategies are applied to the finished dns object.
+        if (!dataStore->routing->remote_dns_strategy.isEmpty() || !dataStore->routing->direct_dns_strategy.isEmpty()) {
             QJsonParseError parseError{};
             auto doc = QJsonDocument::fromJson(config.toUtf8(), &parseError);
             if (parseError.error == QJsonParseError::NoError && doc.isObject()) {
                 auto root = doc.object();
                 auto dns = root["dns"].toObject();
-                if (!remoteStrategy.isEmpty()) dns["strategy"] = remoteStrategy;
-                if (!directStrategy.isEmpty()) {
-                    auto rules = dns["rules"].toArray();
-                    for (auto &&value: rules) {
-                        auto rule = value.toObject();
-                        if (rule["server"].toString() != "dns-direct") continue;
-                        rule["strategy"] = directStrategy;
-                        value = rule;
-                    }
-                    dns["rules"] = rules;
-                }
+                ApplyDnsStrategies(dns, {{"dns-remote", dataStore->routing->remote_dns_strategy},
+                                         {"dns-direct", dataStore->routing->direct_dns_strategy}});
                 root["dns"] = dns;
                 config = QJsonObject2QString(root, false);
             }

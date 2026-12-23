@@ -1,0 +1,113 @@
+{
+  "log": {
+    "level": "warn"
+  },
+  "dns": {
+    "servers": [
+      {
+        "type": "hosts",
+        "tag": "dns-remote",
+        "predefined": {
+          "a.r.example": [
+            "1.1.1.1",
+            "2001:db8::1"
+          ],
+          "z.example": [
+            "1.1.1.3",
+            "2001:db8::3"
+          ]
+        }
+      },
+      {
+        "type": "hosts",
+        "tag": "dns-direct",
+        "predefined": {
+          "a.d.example": [
+            "1.1.1.2",
+            "2001:db8::2"
+          ]
+        }
+      },
+      {
+        "type": "fakeip",
+        "tag": "dns-fake",
+        "inet4_range": "198.18.0.0/15",
+        "inet6_range": "fc00::/18"
+      }
+    ],
+    "rules": [
+      {
+        "domain_suffix": [
+          "r.example"
+        ],
+        "query_type": [
+          28
+        ],
+        "action": "predefined",
+        "rcode": "NOERROR"
+      },
+      {
+        "domain_suffix": [
+          "r.example"
+        ],
+        "server": "dns-remote"
+      },
+      {
+        "domain_suffix": [
+          "d.example"
+        ],
+        "query_type": [
+          1
+        ],
+        "action": "predefined",
+        "rcode": "NOERROR"
+      },
+      {
+        "domain_suffix": [
+          "d.example"
+        ],
+        "server": "dns-direct"
+      },
+      {
+        "inbound": "tun-in",
+        "query_type": [
+          1,
+          28
+        ],
+        "server": "dns-fake"
+      },
+      {
+        "query_type": [
+          28
+        ],
+        "action": "predefined",
+        "rcode": "NOERROR"
+      }
+    ]
+  },
+  "inbounds": [
+    {
+      "type": "direct",
+      "tag": "in",
+      "listen": "127.0.0.1",
+      "listen_port": 2105
+    }
+  ],
+  "outbounds": [
+    {
+      "type": "direct",
+      "tag": "direct"
+    }
+  ],
+  "route": {
+    "rules": [
+      {
+        "inbound": "in",
+        "action": "hijack-dns"
+      }
+    ],
+    "default_domain_resolver": {
+      "server": "dns-direct"
+    }
+  }
+}

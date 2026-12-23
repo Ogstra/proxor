@@ -9,4 +9,4 @@ use (
 
 replace github.com/sagernet/sing-box => ./3rdparty/sing-box
 
-replace github.com/sagernet/cronet-go v0.0.0-20260807161529-8d42107dcdfc => github.com/sagernet/cronet-go v0.0.0-20260807162344-ec9a39c5ba3b
+replace github.com/sagernet/cronet-go v0.0.0-20261126082848-2767273ce7ab => github.com/sagernet/cronet-go v0.0.0-20261126083600-ccefd17767e7

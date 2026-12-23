@@ -56,6 +56,11 @@ func validateOptions(opts *option.Options, socksPort int) error {
 	if opts.Log != nil && opts.Log.Output != "" {
 		return errors.New(`"log.output" is not allowed`)
 	}
+	// Deny by default here too: sing-box 1.14 added certificate_providers (writes files, runs ACME),
+	// http_clients and network_namespaces, which the list above did not know.
+	if err := denyKeys("config", opts, "$schema", "log", "dns", "inbounds", "outbounds", "route"); err != nil {
+		return err
+	}
 
 	outboundTags, err := validateOutbounds(opts.Outbounds, socksPort)
 	if err != nil {
@@ -236,9 +241,6 @@ func validateDNS(dns *option.DNSOptions, outboundTags map[string]bool) (map[stri
 	tags := map[string]bool{}
 	if dns == nil {
 		return tags, nil
-	}
-	if dns.FakeIP != nil {
-		return nil, errors.New(`dns: legacy "fakeip" block is not allowed`)
 	}
 	for i := range dns.Servers {
 		if tag := dns.Servers[i].Tag; tag != "" {
