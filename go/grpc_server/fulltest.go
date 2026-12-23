@@ -23,17 +23,46 @@ const (
 )
 
 func getBetweenStr(str, start, end string) string {
-	n := strings.Index(str, start)
-	if n == -1 {
-		n = 0
+	_, rest, found := strings.Cut(str, start)
+	if !found {
+		return ""
 	}
-	str = string([]byte(str)[n:])
-	m := strings.Index(str, end)
-	if m == -1 {
-		m = len(str)
+	value, _, _ := strings.Cut(rest, end)
+	return value
+}
+
+// downloadSpeed downloads url for at most timeout. A download cut off by the timeout still has a speed:
+// the test file is large on purpose, and slow servers never got a number.
+func downloadSpeed(client *http.Client, url string, timeout time.Duration) string {
+	ctx, cancel := context.WithTimeout(context.Background(), timeout)
+	defer cancel()
+
+	req, err := http.NewRequestWithContext(ctx, "GET", url, nil)
+	if err != nil {
+		return "Error"
 	}
-	str = string([]byte(str)[:m])
-	return str[len(start):]
+	resp, err := client.Do(req)
+	if err != nil {
+		if ctx.Err() != nil {
+			return "Timeout"
+		}
+		return "Error"
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode >= http.StatusBadRequest {
+		return "Error"
+	}
+
+	start := time.Now()
+	n, err := io.Copy(io.Discard, resp.Body)
+	if err != nil && ctx.Err() == nil {
+		return "Error"
+	}
+	if n == 0 {
+		return "Timeout"
+	}
+	duration := math.Max(time.Since(start).Seconds(), 0.000001)
+	return fmt.Sprintf("%.2fMiB/s", float64(n)/duration/MiB)
 }
 
 func DoFullTest(ctx context.Context, in *gen.TestReq, instance interface{}) (out *gen.TestResp, _ error) {
@@ -113,7 +142,8 @@ func DoFullTest(ctx context.Context, in *gen.TestReq, instance interface{}) (out
 			b, _ := io.ReadAll(resp.Body)
 			out_ip = getBetweenStr(string(b), "ip=", "\n")
 			resp.Body.Close()
-		} else {
+		}
+		if out_ip == "" {
 			out_ip = "Error"
 		}
 	}
@@ -125,38 +155,7 @@ func DoFullTest(ctx context.Context, in *gen.TestReq, instance interface{}) (out
 			in.FullSpeedTimeout = 30
 		}
 
-		ctx, cancel := context.WithTimeout(context.Background(), time.Second*time.Duration(in.FullSpeedTimeout))
-		// Buffered: after a timeout nobody receives, and an unbuffered send kept the goroutine blocked.
-		// Cancelling ctx aborts the body read, so the body needs no close from this side.
-		result := make(chan string, 1)
-
-		go func() {
-			req, _ := http.NewRequestWithContext(ctx, "GET", in.FullSpeedUrl, nil)
-			resp, err := httpClient.Do(req)
-			if err == nil && resp != nil && resp.Body != nil {
-				defer resp.Body.Close()
-
-				timeStart := time.Now()
-				n, _ := io.Copy(io.Discard, resp.Body)
-				timeEnd := time.Now()
-
-				duration := math.Max(timeEnd.Sub(timeStart).Seconds(), 0.000001)
-				resultSpeed := (float64(n) / duration) / MiB
-				result <- fmt.Sprintf("%.2fMiB/s", resultSpeed)
-			} else {
-				result <- "Error"
-			}
-			close(result)
-		}()
-
-		select {
-		case <-ctx.Done():
-			speed = "Timeout"
-		case s := <-result:
-			speed = s
-		}
-
-		cancel()
+		speed = downloadSpeed(httpClient, in.FullSpeedUrl, time.Second*time.Duration(in.FullSpeedTimeout))
 	}
 
 	fr := make([]string, 0)
