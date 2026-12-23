@@ -504,6 +504,11 @@ namespace ProxorGui {
                     needMux = false;
                 }
             }
+            // The other outbounds have no "multiplex" field and the core rejects the config; "apply to group"
+            // can still turn it on for them.
+            if (ent->type != "vmess" && ent->type != "trojan" && ent->type != "vless" && ent->type != "shadowsocks") {
+                needMux = false;
+            }
             if (ent->type == "vless" && outbound["flow"] != "") {
                 needMux = false;
             }

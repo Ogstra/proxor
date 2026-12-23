@@ -3218,6 +3218,14 @@ Direct: %2</source>
         <translation>SOCKS поверх TLS не поддерживается. Выключите TLS для этого профиля.</translation>
     </message>
     <message>
+        <source>The %1 transport is not supported by %2.</source>
+        <translation>%2 не поддерживает транспорт %1.</translation>
+    </message>
+    <message>
+        <source>AnyTLS needs TLS. Turn TLS on for this profile.</source>
+        <translation>Для AnyTLS нужен TLS. Включите TLS для этого профиля.</translation>
+    </message>
+    <message>
         <source>Chain Proxy</source>
         <translation>Цепочка прокси</translation>
     </message>
@@ -3400,6 +3408,10 @@ Deleted %3 Profiles:
     <message>
         <source>Speedtest finished.</source>
         <translation>Проверка скорости завершена.</translation>
+    </message>
+    <message>
+        <source>Speedtest stopped.</source>
+        <translation>Проверка скорости остановлена.</translation>
     </message>
     <message>
         <source>Check for Updates</source>

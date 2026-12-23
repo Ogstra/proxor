@@ -79,7 +79,7 @@ cd proxor
 
 ## Поддерживаемые протоколы
 
-SOCKS (4/4a/5), HTTP(S), Shadowsocks, VMess, VLESS, Trojan, TUIC, NaiveProxy, Hysteria2, пользовательский outbound, пользовательский конфиг, пользовательское ядро.
+SOCKS (4/4a/5), HTTP(S), Shadowsocks, VMess, VLESS, Trojan, AnyTLS, TUIC, NaiveProxy, Hysteria2, пользовательский outbound, пользовательский конфиг, пользовательское ядро.
 
 ## Документация
 

@@ -1,4 +1,5 @@
 #include "db/ProxyEntity.hpp"
+#include "fmt/LinkFlags.hpp"
 #include "fmt/includes.h"
 
 #include <QFile>
@@ -107,7 +108,7 @@ namespace ProxorGui_fmt {
             relay["zero_rtt_handshake"] = zeroRttHandshake;
             relay["disable_sni"] = disableSni;
             if (!heartbeat.trimmed().isEmpty()) relay["heartbeat"] = heartbeat;
-            if (!alpn.trimmed().isEmpty()) relay["alpn"] = QList2QJsonArray(alpn.split(","));
+            if (!alpn.trimmed().isEmpty()) relay["alpn"] = QList2QJsonArray(SplitCommaList(alpn));
 
             if (!caText.trimmed().isEmpty()) {
                 WriteTempFile("tuic_" + GetRandomString(10) + ".crt", caText.toUtf8());

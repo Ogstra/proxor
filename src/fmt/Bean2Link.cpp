@@ -33,13 +33,19 @@ namespace ProxorGui_fmt {
         if (!password.isEmpty()) url.setPassword(password);
         url.setHost(serverAddress);
         url.setPort(serverPort);
+        if (socks_http_type == type_HTTP && stream->security == "tls") {
+            QUrlQuery query;
+            if (!stream->sni.isEmpty()) query.addQueryItem("sni", stream->sni);
+            if (stream->allow_insecure) query.addQueryItem("allowInsecure", "1");
+            if (!query.isEmpty()) url.setQuery(query);
+        }
         return LinkString(url);
     }
 
     QString TrojanVLESSBean::ToShareLink() {
         QUrl url;
         QUrlQuery query;
-        url.setScheme(proxy_type == proxy_VLESS ? "vless" : "trojan");
+        url.setScheme(proxy_type == proxy_AnyTLS ? "anytls" : proxy_type == proxy_VLESS ? "vless" : "trojan");
         url.setUserName(password);
         url.setHost(serverAddress);
         url.setPort(serverPort);
@@ -48,17 +54,23 @@ namespace ProxorGui_fmt {
         //  security
         auto security = stream->security;
         if (security == "tls" && !stream->reality_pbk.trimmed().isEmpty()) security = "reality";
-        query.addQueryItem("security", security);
+        // Said outright: an empty value reads as "not given", which importers take as TLS for Trojan.
+        query.addQueryItem("security", security.isEmpty() ? "none" : security);
 
         if (!stream->sni.isEmpty()) query.addQueryItem("sni", stream->sni);
         if (!stream->alpn.isEmpty()) query.addQueryItem("alpn", stream->alpn);
-        if (stream->allow_insecure) query.addQueryItem("allowInsecure", "1");
+        if (stream->allow_insecure) query.addQueryItem(proxy_type == proxy_AnyTLS ? "insecure" : "allowInsecure", "1");
         if (!stream->utlsFingerprint.isEmpty()) query.addQueryItem("fp", stream->utlsFingerprint);
 
         if (security == "reality") {
             query.addQueryItem("pbk", stream->reality_pbk);
             if (!stream->reality_sid.isEmpty()) query.addQueryItem("sid", stream->reality_sid);
             if (!stream->reality_spx.isEmpty()) query.addQueryItem("spx", stream->reality_spx);
+        }
+
+        if (proxy_type == proxy_AnyTLS) {
+            url.setQuery(query);
+            return LinkString(url);
         }
 
         // type
@@ -83,6 +95,7 @@ namespace ProxorGui_fmt {
                 query.addQueryItem("flow", flow);
             }
             query.addQueryItem("encryption", "none");
+            if (!stream->packet_encoding.isEmpty()) query.addQueryItem("packetEncoding", stream->packet_encoding);
         }
 
         url.setQuery(query);
@@ -137,6 +150,8 @@ namespace ProxorGui_fmt {
                 {"sni", stream->sni},
             };
             if (!stream->alpn.isEmpty()) N["alpn"] = stream->alpn;
+            if (!stream->packet_encoding.isEmpty()) N["packetEncoding"] = stream->packet_encoding;
+            if (stream->allow_insecure) N["insecure"] = "1";
             if (!stream->utlsFingerprint.isEmpty()) N["fp"] = stream->utlsFingerprint;
             return "vmess://" + QJsonObject2QString(N, true).toUtf8().toBase64();
         } else {
@@ -154,9 +169,11 @@ namespace ProxorGui_fmt {
             //  security
             auto security = stream->security;
             if (security == "tls" && !stream->reality_pbk.trimmed().isEmpty()) security = "reality";
-            query.addQueryItem("security", security);
+            query.addQueryItem("security", security.isEmpty() ? "none" : security);
 
             if (!stream->sni.isEmpty()) query.addQueryItem("sni", stream->sni);
+            if (!stream->alpn.isEmpty()) query.addQueryItem("alpn", stream->alpn);
+            if (!stream->packet_encoding.isEmpty()) query.addQueryItem("packetEncoding", stream->packet_encoding);
             if (stream->allow_insecure) query.addQueryItem("allowInsecure", "1");
             if (stream->utlsFingerprint.isEmpty()) {
                 query.addQueryItem("fp", ProxorGui::dataStore->utlsFingerprint);
@@ -181,6 +198,7 @@ namespace ProxorGui_fmt {
             } else if (stream->network == "tcp") {
                 if (stream->header_type == "http") {
                     query.addQueryItem("headerType", "http");
+                    if (!stream->path.isEmpty()) query.addQueryItem("path", stream->path);
                     query.addQueryItem("host", stream->host);
                 }
             }

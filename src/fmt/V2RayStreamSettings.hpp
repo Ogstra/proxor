@@ -49,6 +49,9 @@ namespace ProxorGui_fmt {
             _add(new configItem("mux_s", &multiplex_status, itemType::integer));
         }
 
+        // Empty when the core knows this transport.
+        [[nodiscard]] QString UnsupportedTransportError() const;
+
         void BuildStreamSettingsSingBox(QJsonObject *outbound);
     };
 

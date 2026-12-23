@@ -582,6 +582,8 @@ namespace ProxorGui {
             bean = new ProxorGui_fmt::TrojanVLESSBean(ProxorGui_fmt::TrojanVLESSBean::proxy_Trojan);
         } else if (type == "vless") {
             bean = new ProxorGui_fmt::TrojanVLESSBean(ProxorGui_fmt::TrojanVLESSBean::proxy_VLESS);
+        } else if (type == "anytls") {
+            bean = new ProxorGui_fmt::TrojanVLESSBean(ProxorGui_fmt::TrojanVLESSBean::proxy_AnyTLS);
         } else if (type == "naive") {
             bean = new ProxorGui_fmt::NaiveBean();
         } else if (type == "hysteria2") {

@@ -105,7 +105,7 @@ cd proxor
 
 ## پروتکل‌های پشتیبانی‌شده
 
-SOCKS (4/4a/5)، HTTP(S)، Shadowsocks، VMess، VLESS، Trojan، TUIC، NaiveProxy، Hysteria2، outbound سفارشی، کانفیگ سفارشی، هسته سفارشی.
+SOCKS (4/4a/5)، HTTP(S)، Shadowsocks، VMess، VLESS، Trojan، AnyTLS، TUIC، NaiveProxy، Hysteria2، outbound سفارشی، کانفیگ سفارشی، هسته سفارشی.
 
 ## مستندات
 

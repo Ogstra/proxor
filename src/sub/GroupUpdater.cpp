@@ -527,6 +527,13 @@ namespace ProxorGui_sub {
             if (!ok) return;
         }
 
+        // AnyTLS
+        if (str.startsWith("anytls://")) {
+            ent = ProxorGui::ProfileManager::NewProxyEntity("anytls");
+            auto ok = ent->TrojanVLESSBean()->TryParseLink(str);
+            if (!ok) return;
+        }
+
         // Naive
         if (str.startsWith("naive+")) {
             needFix = false;
@@ -691,7 +698,7 @@ namespace ProxorGui_sub {
                     bean->password = Node2QString(proxy["password"]);
                     if (Node2Bool(proxy["tls"])) bean->stream->security = "tls";
                     if (Node2Bool(proxy["skip-cert-verify"])) bean->stream->allow_insecure = true;
-                } else if (type == "trojan" || type == "vless") {
+                } else if (type == "trojan" || type == "vless" || type == "anytls") {
                     needFix = true;
                     auto bean = ent->TrojanVLESSBean();
                     if (type == "vless") {
@@ -707,10 +714,10 @@ namespace ProxorGui_sub {
                     } else {
                         bean->password = Node2QString(proxy["password"]);
                     }
-                    // Trojan is always TLS. A Clash VLESS node says so with tls: true (REALITY implies it);
+                    // Trojan and AnyTLS are always TLS. A Clash VLESS node says so with tls: true (REALITY implies it);
                     // without it the node is plain VLESS and forcing TLS made it unusable.
                     const bool vlessTls = Node2Bool(proxy["tls"]) || NodeChild(proxy, {"reality-opts"}).IsMap();
-                    bean->stream->security = (type == "trojan" || vlessTls) ? "tls" : "";
+                    bean->stream->security = (type != "vless" || vlessTls) ? "tls" : "";
                     bean->stream->network = Node2QString(proxy["network"], "tcp");
                     if (bean->stream->network == "h2") bean->stream->network = "http"; // sing-box calls it http
                     bean->stream->sni = FIRST_OR_SECOND(Node2QString(proxy["sni"]), Node2QString(proxy["servername"]));

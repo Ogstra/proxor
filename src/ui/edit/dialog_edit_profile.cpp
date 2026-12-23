@@ -24,7 +24,7 @@
 
 namespace {
     bool UsesCompactEditorLayout(const QString &type) {
-        return type == "shadowsocks" || type == "trojan" || type == "vless";
+        return type == "shadowsocks" || type == "trojan" || type == "vless" || type == "anytls";
     }
 }
 
@@ -124,6 +124,8 @@ DialogEditProfile::DialogEditProfile(const QString &_type, int profileOrGroupId,
         LOAD_TYPE("vmess")
         LOAD_TYPE("vless")
         LOAD_TYPE("hysteria2")
+        LOAD_TYPE("tuic")
+        LOAD_TYPE("anytls")
         ui->type->addItem(tr("Custom (%1 outbound)").arg(software_core_name), "internal");
         ui->type->addItem(tr("Custom (%1 config)").arg(software_core_name), "internal-full");
         ui->type->addItem(tr("Custom (Extra Core)"), "custom");
@@ -170,7 +172,7 @@ void DialogEditProfile::typeSelected(const QString &newType) {
         auto _innerWidget = new EditVMess(this);
         innerWidget = _innerWidget;
         innerEditor = _innerWidget;
-    } else if (type == "trojan" || type == "vless") {
+    } else if (type == "trojan" || type == "vless" || type == "anytls") {
         auto _innerWidget = new EditTrojanVLESS(this);
         innerWidget = _innerWidget;
         innerEditor = _innerWidget;
@@ -201,6 +203,8 @@ void DialogEditProfile::typeSelected(const QString &newType) {
     if (newEnt) {
         this->ent = ProxorGui::ProfileManager::NewProxyEntity(type);
         this->ent->gid = groupId;
+        // These run on 443 nearly everywhere; 1080 only fits a local SOCKS or HTTP proxy.
+        if (QStringList{"trojan", "vmess", "vless", "hysteria2", "tuic", "anytls"}.contains(type)) ent->bean->serverPort = 443;
     }
 
     if (!ent->EnsureHydrated()) {
@@ -242,6 +246,11 @@ void DialogEditProfile::typeSelected(const QString &newType) {
     } else {
         ui->right_all_w->setVisible(false);
     }
+    // The boxes follow the security combo box, which stays silent when the new type has the same value or no
+    // stream at all: the TLS boxes of the previous type stayed on screen.
+    const bool showTls = stream != nullptr && ui->security->currentText() == "tls";
+    ui->security_box->setVisible(showTls);
+    ui->tls_camouflage_box->setVisible(showTls);
 
     // left: custom
     CACHE.custom_config = ent->bean->custom_config;
@@ -343,8 +352,8 @@ void DialogEditProfile::typeSelected(const QString &newType) {
 void DialogEditProfile::applySectionLayout() {
     const auto compactLayout = UsesCompactEditorLayout(type);
 
-    ui->left_w->setMinimumWidth(compactLayout ? 300 : 370);
-    ui->right_all_w->setMinimumWidth(compactLayout ? 300 : 370);
+    ui->left_w->setMinimumWidth(compactLayout ? 340 : 370);
+    ui->right_all_w->setMinimumWidth(compactLayout ? 340 : 370);
 
     ui->left->removeWidget(ui->stream_box);
     ui->right_layout->removeWidget(ui->stream_box);

@@ -42,6 +42,7 @@ namespace ProxorGui_fmt {
         stream->security = GetQueryValue(query, "security", "");
         stream->sni = GetQueryValue(query, "sni");
         if (link.startsWith("https")) stream->security = "tls";
+        if (IsQueryFlagOn(query.queryItemValue("allowInsecure", QUrl::FullyDecoded))) stream->allow_insecure = true;
 
         return !serverAddress.isEmpty();
     }
@@ -55,17 +56,16 @@ namespace ProxorGui_fmt {
         serverAddress = url.host();
         serverPort = url.port();
         password = url.userName();
+        // A ":" the exporter did not escape splits the password in two.
+        if (!url.password().isEmpty()) password += ":" + url.password();
         if (serverPort == -1) serverPort = 443;
 
         // security
 
-        auto type = GetQueryValue(query, "type", "tcp");
-        if (type == "h2") {
-            type = "http";
-        }
-        stream->network = type;
+        // AnyTLS has no V2Ray transport.
+        stream->network = proxy_type == proxy_AnyTLS ? "tcp" : NormalizeNetwork(GetQueryValue(query, "type", "tcp"));
 
-        if (proxy_type == proxy_Trojan) {
+        if (proxy_type != proxy_VLESS) {
             stream->security = GetQueryValue(query, "security", "tls").replace("reality", "tls").replace("none", "");
         } else {
             stream->security = GetQueryValue(query, "security", "").replace("reality", "tls").replace("none", "");
@@ -76,6 +76,8 @@ namespace ProxorGui_fmt {
         if (!sni2.isEmpty()) stream->sni = sni2;
         stream->alpn = GetQueryValue(query, "alpn");
         if (IsQueryFlagOn(query.queryItemValue("allowInsecure", QUrl::FullyDecoded))) stream->allow_insecure = true;
+        // The AnyTLS URI calls it "insecure".
+        if (IsQueryFlagOn(query.queryItemValue("insecure", QUrl::FullyDecoded))) stream->allow_insecure = true;
         stream->reality_pbk = GetQueryValue(query, "pbk", "");
         stream->reality_sid = GetQueryValue(query, "sid", "");
         stream->reality_spx = GetQueryValue(query, "spx", "");
@@ -172,10 +174,7 @@ namespace ProxorGui_fmt {
             stream->header_type = objN["type"].toString();
             auto net = objN["net"].toString();
             if (!net.isEmpty()) {
-                if (net == "h2") {
-                    net = "http";
-                }
-                stream->network = net;
+                stream->network = NormalizeNetwork(net);
             }
             auto scy = objN["scy"].toString();
             if (!scy.isEmpty()) security = scy;
@@ -186,6 +185,7 @@ namespace ProxorGui_fmt {
             stream->alpn = objN["alpn"].toString();
             stream->utlsFingerprint = objN["fp"].toString();
             if (stream->utlsFingerprint.isEmpty()) stream->utlsFingerprint = ProxorGui::dataStore->utlsFingerprint;
+            if (IsQueryFlagOn(objN["insecure"].toVariant().toString())) stream->allow_insecure = true;
             // TODO quic & kcp
             return true;
         } else {
@@ -204,16 +204,13 @@ namespace ProxorGui_fmt {
             security = GetQueryValue(query, "encryption", "auto");
 
             // security
-            auto type = GetQueryValue(query, "type", "tcp");
-            if (type == "h2") {
-                type = "http";
-            }
-            stream->network = type;
-            stream->security = GetQueryValue(query, "security", "tls").replace("reality", "tls");
+            stream->network = NormalizeNetwork(GetQueryValue(query, "type", "tcp"));
+            stream->security = GetQueryValue(query, "security", "tls").replace("reality", "tls").replace("none", "");
             auto sni1 = GetQueryValue(query, "sni");
             auto sni2 = GetQueryValue(query, "peer");
             if (!sni1.isEmpty()) stream->sni = sni1;
             if (!sni2.isEmpty()) stream->sni = sni2;
+            stream->alpn = GetQueryValue(query, "alpn");
             if (IsQueryFlagOn(query.queryItemValue("allowInsecure", QUrl::FullyDecoded))) stream->allow_insecure = true;
             stream->reality_pbk = GetQueryValue(query, "pbk", "");
             stream->reality_sid = GetQueryValue(query, "sid", "");
@@ -258,7 +255,7 @@ namespace ProxorGui_fmt {
 
         name = DecodePercentEncodedText(url.fragment(QUrl::FullyDecoded));
         serverAddress = url.host();
-        serverPort = url.port();
+        serverPort = url.port(443);
         username = url.userName();
         password = url.password();
 

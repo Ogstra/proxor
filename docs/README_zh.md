@@ -79,7 +79,7 @@ cd proxor
 
 ## 支持的代理协议
 
-SOCKS (4/4a/5)、HTTP(S)、Shadowsocks、VMess、VLESS、Trojan、TUIC、NaiveProxy、Hysteria2、自定义出站、自定义配置、自定义核心。
+SOCKS (4/4a/5)、HTTP(S)、Shadowsocks、VMess、VLESS、Trojan、AnyTLS、TUIC、NaiveProxy、Hysteria2、自定义出站、自定义配置、自定义核心。
 
 ## 文档
 

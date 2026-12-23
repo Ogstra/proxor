@@ -26,8 +26,8 @@ func TestPhase10ValidateMatrix(t *testing.T) {
 	}
 	slices.Sort(names)
 
-	if len(names) != 10 {
-		t.Fatalf("expected 10 fixtures, got %d", len(names))
+	if len(names) != 11 {
+		t.Fatalf("expected 11 fixtures, got %d", len(names))
 	}
 
 	srv := &server{}

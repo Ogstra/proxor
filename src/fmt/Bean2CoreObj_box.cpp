@@ -1,8 +1,15 @@
 #include "db/ProxyEntity.hpp"
 #include "fmt/HopPorts.hpp"
+#include "fmt/LinkFlags.hpp"
 #include "fmt/includes.h"
 
 namespace ProxorGui_fmt {
+    QString V2rayStreamSettings::UnsupportedTransportError() const {
+        if (QStringList{"tcp", "ws", "http", "grpc", "httpupgrade", "quic"}.contains(network)) return {};
+        // XHTTP and mKCP exist only in Xray; the core rejects the whole config with "unknown transport type".
+        return QObject::tr("The %1 transport is not supported by %2.").arg(network, software_core_name);
+    }
+
     void V2rayStreamSettings::BuildStreamSettingsSingBox(QJsonObject *outbound) {
         // https://sing-box.sagernet.org/configuration/shared/v2ray-transport
 
@@ -26,7 +33,7 @@ namespace ProxorGui_fmt {
                 }
             } else if (network == "http") {
                 if (!path.isEmpty()) transport["path"] = path;
-                if (!host.isEmpty()) transport["host"] = QList2QJsonArray(host.split(","));
+                if (!host.isEmpty()) transport["host"] = QList2QJsonArray(SplitCommaList(host));
             } else if (network == "grpc") {
                 if (!path.isEmpty()) transport["service_name"] = path;
             } else if (network == "httpupgrade") {
@@ -40,7 +47,7 @@ namespace ProxorGui_fmt {
                 {"type", "http"},
                 {"method", "GET"},
                 {"path", path},
-                {"headers", QJsonObject{{"Host", QList2QJsonArray(host.split(","))}}},
+                {"headers", QJsonObject{{"Host", QList2QJsonArray(SplitCommaList(host))}}},
             };
             outbound->insert("transport", transport);
         }
@@ -54,7 +61,7 @@ namespace ProxorGui_fmt {
                 tls["certificate"] = certificate.trimmed();
             }
             if (!alpn.trimmed().isEmpty()) {
-                tls["alpn"] = QList2QJsonArray(alpn.split(","));
+                tls["alpn"] = QList2QJsonArray(SplitCommaList(alpn));
             }
             QString fp = utlsFingerprint;
             if (!reality_pbk.trimmed().isEmpty()) {
@@ -88,7 +95,7 @@ namespace ProxorGui_fmt {
         outbound["server"] = serverAddress;
         outbound["server_port"] = serverPort;
 
-        if (!username.isEmpty() && !password.isEmpty()) {
+        if (!username.isEmpty()) {
             outbound["username"] = username;
             outbound["password"] = password;
         }
@@ -152,6 +159,7 @@ namespace ProxorGui_fmt {
             {"security", security},
         };
 
+        result.error = stream->UnsupportedTransportError();
         stream->BuildStreamSettingsSingBox(&outbound);
         result.outbound = outbound;
         return result;
@@ -161,7 +169,7 @@ namespace ProxorGui_fmt {
         CoreObjOutboundBuildResult result;
 
         QJsonObject outbound{
-            {"type", proxy_type == proxy_VLESS ? "vless" : "trojan"},
+            {"type", proxy_type == proxy_AnyTLS ? "anytls" : proxy_type == proxy_VLESS ? "vless" : "trojan"},
             {"server", serverAddress},
             {"server_port", serverPort},
         };
@@ -181,6 +189,11 @@ namespace ProxorGui_fmt {
             outbound["password"] = password;
         }
 
+        if (proxy_type == proxy_AnyTLS && stream->security != "tls") {
+            result.error = QObject::tr("AnyTLS needs TLS. Turn TLS on for this profile.");
+        } else {
+            result.error = stream->UnsupportedTransportError();
+        }
         stream->BuildStreamSettingsSingBox(&outbound);
         result.outbound = outbound;
         return result;
@@ -196,7 +209,7 @@ namespace ProxorGui_fmt {
             {"certificate", caText.trimmed()},
             {"server_name", sni},
         };
-        if (!alpn.trimmed().isEmpty()) coreTlsObj["alpn"] = QList2QJsonArray(alpn.split(","));
+        if (!alpn.trimmed().isEmpty()) coreTlsObj["alpn"] = QList2QJsonArray(SplitCommaList(alpn));
         if (proxy_type == proxy_Hysteria2) coreTlsObj["alpn"] = "h3";
 
         QJsonObject outbound{
