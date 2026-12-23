@@ -3328,7 +3328,8 @@ void MainWindow::on_menu_copy_links_triggered() {
     auto ents = get_now_selected_list();
     QStringList links;
     for (const auto &ent: ents) {
-        links += ent->bean->ToShareLink();
+        // Chains and custom profiles have no standard link.
+        if (const auto link = ent->bean->ToShareLink(); !link.isEmpty()) links += link;
     }
     if (links.length() == 0) return;
     QApplication::clipboard()->setText(links.join("\n"));
@@ -4166,25 +4167,22 @@ void MainWindow::refresh_connection_list(const QJsonArray &arr) {
         f0->setData(114514, item["ID"].toInt());
 
         // C0: Status
-        auto c0 = new QLabel;
+        auto f_status = f0->clone();
         auto start_t = item["Start"].toInt();
         auto end_t = item["End"].toInt();
         // icon
         auto outboundTag = item["Tag"].toString();
         if (outboundTag == "block") {
-            c0->setPixmap(Icon::GetMaterialIcon("cancel"));
+            f_status->setIcon(Icon::GetMaterialIcon("cancel"));
         } else {
             if (end_t > 0) {
-                c0->setPixmap(Icon::GetMaterialIcon("history"));
+                f_status->setIcon(Icon::GetMaterialIcon("history"));
             } else {
-                c0->setPixmap(Icon::GetMaterialIcon("swap-vertical"));
+                f_status->setIcon(Icon::GetMaterialIcon("swap-vertical"));
             }
         }
-        c0->setAlignment(Qt::AlignCenter);
-        c0->setToolTip(tr("Start: %1\nEnd: %2").arg(DisplayTime(start_t), end_t > 0 ? DisplayTime(end_t) : ""));
-        ui->tableWidget_conn->setCellWidget(row, 0, c0);
-        auto f_status = f0->clone();
-        f_status->setData(Qt::DisplayRole, static_cast<int>(item["Start"].toVariant().toLongLong()));
+        f_status->setToolTip(tr("Start: %1\nEnd: %2").arg(DisplayTime(start_t), end_t > 0 ? DisplayTime(end_t) : ""));
+        f_status->setText(QDateTime::fromSecsSinceEpoch(start_t).toString(QStringLiteral("HH:mm:ss")));
         f_status->setData(Qt::UserRole, item["Start"].toVariant().toLongLong());
         ui->tableWidget_conn->setItem(row, 0, f_status);
 

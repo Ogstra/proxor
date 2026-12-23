@@ -5,8 +5,17 @@
 #include <QDir>
 #include <QApplication>
 #include <QElapsedTimer>
+#include <QRegularExpression>
 
 namespace ProxorGui_sys {
+
+    namespace {
+        // Naive takes its server as https://user:password@host, and the log is what people paste in bug reports.
+        QString WithoutUrlCredentials(QString text) {
+            static const QRegularExpression userInfo(QStringLiteral("://[^/@\\s]+@"));
+            return text.replace(userInfo, QStringLiteral("://***@"));
+        }
+    } // namespace
 
     ExternalProcess::ExternalProcess() : QProcess() {
         // qDebug() << "[Debug] ExternalProcess()" << this << running_ext;
@@ -66,7 +75,7 @@ namespace ProxorGui_sys {
                     }
                 }
             });
-            MW_show_log_ext(tag, "External core starting: " + env.join(" ") + " " + program + " " + arguments.join(" "));
+            MW_show_log_ext(tag, "External core starting: " + env.join(" ") + " " + program + " " + WithoutUrlCredentials(arguments.join(" ")));
         }
 
         QProcess::setEnvironment(env);
