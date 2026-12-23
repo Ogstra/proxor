@@ -19,7 +19,10 @@
 #include "ui/widget/MessageBoxTimer.h"
 
 #include <atomic>
+#include <memory>
 
+#include <QScopeGuard>
+#include <QSemaphore>
 #include <QTimer>
 #include <QThread>
 #include <QInputDialog>
@@ -74,28 +77,24 @@ void MainWindow::setup_grpc() {
 static_assert(libcore::TcpPing == ProxorPlatform::kTcpPingMode && libcore::IcmpPing == ProxorPlatform::kIcmpPingMode, "PingPolicy mode constants must match libcore::TestMode");
 #endif
 
-inline bool speedtesting = false;
+// One batch of profile tests. Its workers read `cancelled` between profiles.
+struct SpeedtestRun {
+    std::atomic_bool cancelled{false};
+};
+// The batch in progress, or null. UI thread only.
+inline std::shared_ptr<SpeedtestRun> speedtest_run;
 inline std::atomic_bool icmp_unavailable_this_session{false};
 inline std::atomic_bool icmp_fallback_notice_shown{false};
-inline QList<QThread *> speedtesting_threads = {};
-// The test workers add and remove themselves from the list concurrently, and Stop empties it from the UI thread.
-inline QMutex speedtesting_threads_lock;
 
 void MainWindow::speedtest_current_group(int mode, bool test_group) {
     if (mode == 114514) {
-        QList<QThread *> toExit;
-        {
-            QMutexLocker locker(&speedtesting_threads_lock);
-            toExit.swap(speedtesting_threads);
-        }
-        for (auto *t: toExit) {
-            if (t != nullptr) t->exit();
-        }
-        speedtesting = false;
+        // Tests already sent to the core end by themselves (10 s timeout); no new one is started.
+        if (speedtest_run != nullptr) speedtest_run->cancelled = true;
+        speedtest_run.reset();
         return;
     }
 
-    if (speedtesting) return;
+    if (speedtest_run != nullptr) return;
 
     auto group = ProxorGui::profileManager->CurrentGroup();
     if (group == nullptr || group->archive) return;
@@ -109,7 +108,7 @@ void MainWindow::speedtest_profiles(const QList<std::shared_ptr<ProxorGui::Proxy
     if (profiles.isEmpty()) return;
 
 #ifndef NKR_NO_GRPC
-    if (speedtesting) return;
+    if (speedtest_run != nullptr) return;
 
     QStringList full_test_flags;
     if (mode == libcore::FullTest) {
@@ -146,17 +145,17 @@ void MainWindow::speedtest_profiles(const QList<std::shared_ptr<ProxorGui::Proxy
         w->deleteLater();
         if (full_test_flags.isEmpty()) return;
     }
-    speedtesting = true;
+    const auto run = std::make_shared<SpeedtestRun>();
+    speedtest_run = run;
 
-    runOnNewThread([this, profiles, mode, full_test_flags, groupedLogs, logFailuresOnly, silent]() {
+    runOnNewThread([this, run, profiles, mode, full_test_flags, groupedLogs, logFailuresOnly, silent]() {
         QMutex lock_write;
-        QMutex lock_return;
+        QSemaphore workers_done;
         QMutex lock_results;
-        int threadN = ProxorGui::dataStore->test_concurrent;
+        int threadN = qMax(1, ProxorGui::dataStore->test_concurrent);
         if (mode == libcore::FullTest && full_test_flags.contains("3")) {
             threadN = 1;
         }
-        int threadN_finished = 0;
         auto profiles_test = profiles; // copy
         QStringList final_logs;
         QHash<int, int> profile_log_index;
@@ -166,29 +165,16 @@ void MainWindow::speedtest_profiles(const QList<std::shared_ptr<ProxorGui::Proxy
         }
 
         // Threads
-        lock_return.lock();
         for (int i = 0; i < threadN; i++) {
             runOnNewThread([&] {
-                {
-                    QMutexLocker locker(&speedtesting_threads_lock);
-                    speedtesting_threads << QObject::thread();
-                }
+                // On every way out, a failed RPC included: the control thread waits for all the workers.
+                const auto done = qScopeGuard([&] { workers_done.release(); });
 
                 forever {
                     //
                     lock_write.lock();
-                    if (profiles_test.isEmpty()) {
-                        threadN_finished++;
-                        if (threadN == threadN_finished) {
-                            // quit control thread
-                            lock_return.unlock();
-                        }
+                    if (run->cancelled || profiles_test.isEmpty()) {
                         lock_write.unlock();
-                        // quit of this thread
-                        {
-                            QMutexLocker locker(&speedtesting_threads_lock);
-                            speedtesting_threads.removeAll(QObject::thread());
-                        }
                         return;
                     }
                     auto profile = profiles_test.takeFirst();
@@ -343,9 +329,10 @@ void MainWindow::speedtest_profiles(const QList<std::shared_ptr<ProxorGui::Proxy
         }
 
         // Control
-        lock_return.lock();
-        lock_return.unlock();
-        speedtesting = false;
+        workers_done.acquire(threadN);
+        runOnUiThread([run] {
+            if (speedtest_run == run) speedtest_run.reset();
+        });
         if (groupedLogs && !silent) {
             lock_results.lock();
             auto logs = final_logs;
@@ -355,7 +342,7 @@ void MainWindow::speedtest_profiles(const QList<std::shared_ptr<ProxorGui::Proxy
                 MW_show_log(logs.join("\n"));
             }
         }
-        if (!logFailuresOnly && !silent) MW_show_log(QObject::tr("Speedtest finished."));
+        if (!logFailuresOnly && !silent) MW_show_log(run->cancelled ? QObject::tr("Speedtest stopped.") : QObject::tr("Speedtest finished."));
     });
 #endif
 }
@@ -373,7 +360,10 @@ void MainWindow::speedtest_current() {
 
         bool rpcOK;
         auto result = defaultClient->Test(&rpcOK, req);
-        if (!rpcOK) return;
+        if (!rpcOK) {
+            runOnUiThread([=] { ui->label_running->setText(tr("Test Result") + ": " + tr("Unavailable")); });
+            return;
+        }
 
         auto latency = result.ms();
         last_test_time = QTime::currentTime();
