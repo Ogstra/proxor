@@ -27,7 +27,7 @@ on:
 env:
   # Keep in step with qtsdk/Qt used locally and with libs/download_proxor_qtsdk_win.sh
   QT_VERSION: "6.7.2"
-  GO_VERSION: "1.26.1"
+  GO_VERSION: "1.26.12"
   LINUXDEPLOY_VERSION: "1-alpha-20251107-1"
   LINUXDEPLOY_SHA256: "c20cd71e3a4e3b80c3483cef793cda3f4e990aca14014d23c544ca3ce1270b4d"
   LINUXDEPLOY_QT_VERSION: "1-alpha-20250213-1"

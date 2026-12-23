@@ -159,7 +159,7 @@ Does NOT work yet on macOS:
 
 - Xcode Command Line Tools (`xcode-select --install`)
 - Homebrew
-- Go (see the version pinned in `go/cmd/proxor_core/go.mod`, currently 1.26.1)
+- Go (see the version pinned in `go/cmd/proxor_core/go.mod`, currently 1.26.1; releases are built with the `GO_VERSION` of the workflow)
 - CMake
 - Ninja
 - `brew install qtbase qtsvg protobuf yaml-cpp zxing-cpp`

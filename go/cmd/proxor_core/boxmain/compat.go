@@ -27,7 +27,7 @@ var logMinLevel = boxlog.LevelInfo
 
 // SingBoxVersion is the sing-box version of the 3rdparty/sing-box submodule, shown when the build does not
 // set constant.Version.
-const SingBoxVersion = "1.13.13"
+const SingBoxVersion = "1.13.21"
 
 func SetDisableColor(value bool) {
 	disableColor = value

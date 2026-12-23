@@ -188,7 +188,7 @@ func newHarness(t *testing.T, mut func(h *harness)) *harness {
 		},
 		Allowed: func(uid uint32) bool { return uid == testUID },
 		Build:   "1.6.12",
-		SingBox: "1.13.13",
+		SingBox: "1.13.21",
 		Logf: func(format string, args ...any) {
 			h.logMu.Lock()
 			h.logs = append(h.logs, fmt.Sprintf(format, args...))
@@ -348,7 +348,7 @@ func TestServerAllowsRootAndAllowlisted(t *testing.T) {
 		c.send(`{"id":7,"cmd":"hello","protocol":1}`)
 		m := c.recv()
 		if m["ok"] != true || m["id"] != float64(7) || m["protocol"] != float64(1) ||
-			m["build"] != "1.6.12" || m["singbox"] != "1.13.13" {
+			m["build"] != "1.6.12" || m["singbox"] != "1.13.21" {
 			t.Fatalf("uid %d: bad hello reply %v", uid, m)
 		}
 		if uid != 0 && m["uid"] != float64(uid) {
