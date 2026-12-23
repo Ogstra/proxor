@@ -172,7 +172,17 @@ proxy_shown() {
 proxy_restored() { [ "$(norm_proxy)" = "$(cat "$WORK/before")" ]; }
 stop_holder() {
   pkill -f "$WORK/helper_client.py sysproxy-apply" 2>/dev/null || true
-  if [ -n "$HOLD_PID" ]; then wait "$HOLD_PID" 2>/dev/null || true; fi
+  if [ -n "$HOLD_PID" ]; then
+    # Bounded: a client or its sudo that survives SIGTERM once kept this `wait` going until the job timed out.
+    holder_gone() { ! kill -0 "$HOLD_PID" 2>/dev/null; }
+    if ! wait_until 5 holder_gone; then
+      echo "stop_holder: still running 5 s after SIGTERM, killing it:"
+      ps -axo pid,ppid,stat,command | grep "[h]elper_client.py" || true
+      pkill -9 -f "$WORK/helper_client.py sysproxy-apply" 2>/dev/null || true
+      kill -9 "$HOLD_PID" 2>/dev/null || true
+    fi
+    wait "$HOLD_PID" 2>/dev/null || true
+  fi
   HOLD_PID=""
 }
 # apply_hold: returns 0 applied, 4 no eligible service (skip signal); anything else fails the run.
