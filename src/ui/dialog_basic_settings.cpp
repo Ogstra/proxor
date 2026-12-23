@@ -5,6 +5,7 @@
 #include "3rdparty/qv2ray/v2/ui/widgets/editors/w_JsonEditor.hpp"
 #include "fmt/Preset.hpp"
 #include "ui/ThemeManager.hpp"
+#include "ui/SettingsNav.hpp"
 #include "ui/Icon.hpp"
 #include "ui/dialog_manage_routes.h"
 #include "ui/dialog_vpn_settings.h"
@@ -121,29 +122,6 @@ void RefreshThemeModeOptions(QComboBox *themeCombo, QComboBox *modeCombo) {
     }
 }
 
-QString SettingsListStyleForTheme(const QString &themeName) {
-#ifdef Q_OS_MACOS
-    // Dormant today: NormalizeTheme maps System to Fusion on macOS, so this branch only runs once the
-    // native System theme is enabled again.
-    if (themeManager->NormalizeTheme(themeName) == QStringLiteral("System")) {
-        // Sidebar-like navigation that follows light/dark through palette roles.
-        return QStringLiteral(
-            "QListWidget{background:transparent;border:none;outline:0;}"
-            "QListWidget::item{padding:5px 12px;margin:1px 6px;border-radius:6px;}"
-            "QListWidget::item:selected{background:palette(highlight);color:palette(highlighted-text);}"
-        );
-    }
-#endif
-    QString style = QStringLiteral("QListWidget::item{padding:4px 10px;}");
-    if (themeManager->NormalizeTheme(themeName) != QStringLiteral("System")) {
-        style += QStringLiteral(
-            "QListWidget::item:selected{background:palette(highlight);color:palette(highlighted-text);}"
-            "QListWidget::item:selected:active{background:palette(highlight);color:palette(highlighted-text);}"
-            "QListWidget::item:selected:!active{background:palette(highlight);color:palette(highlighted-text);}"
-        );
-    }
-    return style;
-}
 }
 
 class ExtraCoreWidget : public QWidget {
@@ -261,7 +239,7 @@ DialogBasicSettings::DialogBasicSettings(QWidget *parent)
     m_settingsNav->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
     m_settingsNav->setVerticalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
     m_settingsNav->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Expanding);
-    m_settingsNav->setStyleSheet(SettingsListStyleForTheme(ProxorGui::dataStore->theme));
+    StyleSettingsNav(m_settingsNav, ProxorGui::dataStore->theme);
     m_settingsNav->setFixedWidth(m_settingsNav->sizeHintForColumn(0) + 32);
     connect(m_settingsNav, &QListWidget::currentRowChanged, ui->tabWidget, &QTabWidget::setCurrentIndex);
     m_settingsScroll = new QScrollArea(this);
@@ -277,7 +255,7 @@ DialogBasicSettings::DialogBasicSettings(QWidget *parent)
         QTimer::singleShot(0, this, [this] { relayoutSettingsScroll(); });
     });
     connect(themeManager, &ThemeManager::themeChanged, this, [this](const QString &themeName) {
-        m_settingsNav->setStyleSheet(SettingsListStyleForTheme(themeName));
+        StyleSettingsNav(m_settingsNav, themeName);
     });
     if (auto *grid = qobject_cast<QGridLayout *>(this->layout())) {
         auto *navRow = new QHBoxLayout();

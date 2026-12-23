@@ -22,6 +22,11 @@ QDateTimeEdit:focus {
   border: 1px solid palette(highlight);
 }
 
+/* The base style leaves 2px, so the text of a button at its natural width touched the edges. */
+QPushButton {
+  padding: 3px 10px;
+}
+
 QPushButton:focus,
 QToolButton:focus {
   outline: none;

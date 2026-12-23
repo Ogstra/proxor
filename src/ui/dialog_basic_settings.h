@@ -25,7 +25,7 @@ public:
 
 public slots:
 
-    void accept();
+    void accept() override;
 
     void selectSection(const QString &key); // "Routing", "Tun", "On-Demand" or "Hotkeys"
 

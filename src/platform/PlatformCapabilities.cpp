@@ -31,6 +31,7 @@ Backend LinuxBackend(const PlatformEnvironment &env, uint portalVersion) {
         case DisplaySession::XWayland:
         case DisplaySession::Unknown:
             return portal ? Backend::Portal : Backend::Native;
+        case DisplaySession::Wayland: // returned above
         case DisplaySession::X11:
         case DisplaySession::NotApplicable:
             break;

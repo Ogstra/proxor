@@ -5,6 +5,7 @@
 #include "main/GuiUtils.hpp"
 #include "fmt/Preset.hpp"
 #include "ui/ThemeManager.hpp"
+#include "ui/SettingsNav.hpp"
 #include "db/Database.hpp"
 #include "platform/PlatformCapabilitiesApp.hpp"
 #include "platform/CapabilityUi.hpp"
@@ -32,28 +33,6 @@
     UpdateDisplayRouting(obj, false);
 
 namespace {
-QString SettingsListStyleForTheme(const QString &themeName) {
-#ifdef Q_OS_MACOS
-    if (themeManager->NormalizeTheme(themeName) == QStringLiteral("System")) {
-        // Sidebar-like navigation that follows light/dark through palette roles.
-        return QStringLiteral(
-            "QListWidget{background:transparent;border:none;outline:0;}"
-            "QListWidget::item{padding:5px 12px;margin:1px 6px;border-radius:6px;}"
-            "QListWidget::item:selected{background:palette(highlight);color:palette(highlighted-text);}"
-        );
-    }
-#endif
-    QString style = QStringLiteral("QListWidget::item{padding:4px 10px;}");
-    if (themeManager->NormalizeTheme(themeName) != QStringLiteral("System")) {
-        style += QStringLiteral(
-            "QListWidget::item:selected{background:palette(highlight);color:palette(highlighted-text);}"
-            "QListWidget::item:selected:active{background:palette(highlight);color:palette(highlighted-text);}"
-            "QListWidget::item:selected:!active{background:palette(highlight);color:palette(highlighted-text);}"
-        );
-    }
-    return style;
-}
-
 enum DirectSiteTargetRole {
     TargetKindRole = Qt::UserRole,
     TargetIdRole = Qt::UserRole + 1,
@@ -279,11 +258,11 @@ DialogManageRoutes::DialogManageRoutes(QWidget *parent) : QDialog(parent), ui(ne
     routeNav->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
     routeNav->setVerticalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
     routeNav->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Expanding);
-    routeNav->setStyleSheet(SettingsListStyleForTheme(ProxorGui::dataStore->theme));
+    StyleSettingsNav(routeNav, ProxorGui::dataStore->theme);
     routeNav->setFixedWidth(routeNav->sizeHintForColumn(0) + 32);
     connect(routeNav, &QListWidget::currentRowChanged, ui->tabWidget, &QTabWidget::setCurrentIndex);
     connect(themeManager, &ThemeManager::themeChanged, routeNav, [routeNav](const QString &themeName) {
-        routeNav->setStyleSheet(SettingsListStyleForTheme(themeName));
+        StyleSettingsNav(routeNav, themeName);
     });
     connect(ui->tabWidget, &QTabWidget::currentChanged, this, [this](int) {
         updateGeometry();
