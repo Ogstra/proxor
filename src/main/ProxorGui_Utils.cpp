@@ -43,12 +43,24 @@ QStringList SplitLinesSkipSharp(const QString &_string, int maxLine) {
     auto lines = SplitLines(_string);
     QStringList newLines;
     int i = 0;
-    for (const auto &line: lines) {
-        if (line.trimmed().startsWith("#")) continue;
+    for (const auto &rawLine: lines) {
+        const auto line = rawLine.trimmed();
+        if (line.isEmpty() || line.startsWith("#")) continue;
         newLines << line;
         if (maxLine > 0 && ++i >= maxLine) break;
     }
     return newLines;
+}
+
+QString LowerRegexpLiterals(const QString &pattern) {
+    QString out;
+    out.reserve(pattern.size());
+    bool escaped = false;
+    for (const QChar c: pattern) {
+        out += escaped ? c : c.toLower();
+        escaped = !escaped && c == QLatin1Char('\\');
+    }
+    return out;
 }
 
 QByteArray DecodeB64IfValid(const QString &input, QByteArray::Base64Options options) {

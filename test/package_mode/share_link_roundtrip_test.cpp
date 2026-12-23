@@ -144,6 +144,17 @@ private slots:
         QCOMPARE(bean.BuildCoreObjSingBox().outbound["tls"].toObject()["alpn"].toArray(), (QJsonArray{"h2", "http/1.1"}));
     }
 
+    void ruleListsSkipCommentsAndBlanks() {
+        // The Tun lists: nothing left must read as empty, or the rule would apply to all traffic.
+        QVERIFY(SplitLinesSkipSharp("# curl\n  \n\t# ssh\n").isEmpty());
+        QCOMPARE(SplitLinesSkipSharp(" curl \r\n#x\nssh"), (QStringList{"curl", "ssh"}));
+    }
+
+    void regexpEscapesKeepTheirCase() {
+        QCOMPARE(LowerRegexpLiterals("^AD\\D+\\.Example\\.com$"), QString("^ad\\D+\\.example\\.com$"));
+        QCOMPARE(LowerRegexpLiterals("A\\\\B"), QString("a\\\\b"));
+    }
+
     void socksUserWithoutPassword() {
         SocksHttpBean bean(SocksHttpBean::type_Socks5);
         bean.username = "token";

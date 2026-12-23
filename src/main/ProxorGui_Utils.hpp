@@ -61,6 +61,9 @@ QStringList SplitLinesSkipSharp(const QString &_string, int maxLine = 0);
 
 // Base64
 
+// Lower-cases a regular expression for matching lower-case domains, but not its escapes: \D is not \d.
+QString LowerRegexpLiterals(const QString &pattern);
+
 QByteArray DecodeB64IfValid(const QString &input, QByteArray::Base64Options options = QByteArray::Base64Option::Base64Encoding);
 
 // URL

@@ -703,7 +703,7 @@ namespace ProxorGui {
                     } else if (item.startsWith("domain:")) {
                         domain_subdomain += item.replace("domain:", "").toLower();
                     } else if (item.startsWith("regexp:")) {
-                        domain_regexp += item.replace("regexp:", "").toLower();
+                        domain_regexp += LowerRegexpLiterals(item.mid(QStringLiteral("regexp:").size()));
                     } else if (item.startsWith("keyword:")) {
                         domain_keyword += item.replace("keyword:", "").toLower();
                     } else {
@@ -947,17 +947,15 @@ namespace ProxorGui {
         if (UseInternalTun() && dataStore->spmode_vpn && !status->forTest) {
             auto match_out = dataStore->vpn_rule_white ? "proxy" : "bypass";
 
-            QString process_name_rule = dataStore->vpn_rule_process.trimmed();
-            if (!process_name_rule.isEmpty()) {
-                auto arr = SplitLinesSkipSharp(process_name_rule);
+            // A list of comments only leaves nothing to match, and sing-box applies a rule with an empty list to
+            // all traffic.
+            if (const auto arr = SplitLinesSkipSharp(dataStore->vpn_rule_process); !arr.isEmpty()) {
                 QJsonObject rule{{"outbound", match_out},
                                  {"process_name", QList2QJsonArray(arr)}};
                 status->routingRules += rule;
             }
 
-            QString cidr_rule = dataStore->vpn_rule_cidr.trimmed();
-            if (!cidr_rule.isEmpty()) {
-                auto arr = SplitLinesSkipSharp(cidr_rule);
+            if (const auto arr = SplitLinesSkipSharp(dataStore->vpn_rule_cidr); !arr.isEmpty()) {
                 QJsonObject rule{{"outbound", match_out},
                                  {"ip_cidr", QList2QJsonArray(arr)}};
                 status->routingRules += rule;
@@ -1028,17 +1026,16 @@ namespace ProxorGui {
         auto match_out = dataStore->vpn_rule_white ? "proxor-socks" : "direct";
         auto no_match_out = dataStore->vpn_rule_white ? "direct" : "proxor-socks";
 
-        QString process_name_rule = dataStore->vpn_rule_process.trimmed();
-        if (!process_name_rule.isEmpty()) {
-            auto arr = SplitLinesSkipSharp(process_name_rule);
+        // Empty lists are left out: sing-box applies a rule with an empty list to all traffic.
+        QString process_name_rule;
+        if (const auto arr = SplitLinesSkipSharp(dataStore->vpn_rule_process); !arr.isEmpty()) {
             QJsonObject rule{{"outbound", match_out},
                              {"process_name", QList2QJsonArray(arr)}};
             process_name_rule = "," + QJsonObject2QString(rule, false);
         }
 
-        QString cidr_rule = dataStore->vpn_rule_cidr.trimmed();
-        if (!cidr_rule.isEmpty()) {
-            auto arr = SplitLinesSkipSharp(cidr_rule);
+        QString cidr_rule;
+        if (const auto arr = SplitLinesSkipSharp(dataStore->vpn_rule_cidr); !arr.isEmpty()) {
             QJsonObject rule{{"outbound", match_out},
                              {"ip_cidr", QList2QJsonArray(arr)}};
             cidr_rule = "," + QJsonObject2QString(rule, false);
